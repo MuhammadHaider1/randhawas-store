@@ -4,5 +4,21 @@
     { "source": "/sitemap.xml", "destination": "https://Haider67.pythonanywhere.com/sitemap.xml" },
     { "source": "/media/:path*", "destination": "https://Haider67.pythonanywhere.com/media/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/sitemap.xml",
+      "headers": [
+        { "key": "Content-Type", "value": "application/xml" },
+        { "key": "Cache-Control", "value": "public, max-age=86400" }
+      ]
+    },
+    {
+      "source": "/robots.txt",
+      "headers": [
+        { "key": "Content-Type", "value": "text/plain" },
+        { "key": "Cache-Control", "value": "public, max-age=86400" }
+      ]
+    }
   ]
 }
