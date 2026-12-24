@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { useSelector, useDispatch } from 'react-redux'
 import { Link } from 'react-router-dom'
-import { HiOutlineX, HiMinus, HiPlus, HiOutlineTrash, HiOutlineShoppingBag, HiOutlineTruck, HiOutlineArrowRight } from 'react-icons/hi'
+import { HiX, HiMinus, HiPlus, HiTrash } from 'react-icons/hi'
 import { removeFromCart, updateQuantity } from '../../store/cartSlice'
 
 export default function CartDrawer({ isOpen, onClose }) {
@@ -12,134 +12,55 @@ export default function CartDrawer({ isOpen, onClose }) {
     <AnimatePresence>
       {isOpen && (
         <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="fixed inset-0 z-[85] bg-black/55 backdrop-blur-sm"
-          />
-          <motion.aside
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', damping: 32, stiffness: 320 }}
-            className="fixed inset-y-0 right-0 z-[90] flex w-full max-w-md flex-col bg-surface shadow-card"
-            aria-label="Shopping bag"
-          >
-            <div className="flex items-center justify-between border-b border-line px-5 py-4">
-              <div className="flex items-center gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-primary-50 text-primary-600 dark:bg-primary-950/50 dark:text-primary-300">
-                  <HiOutlineShoppingBag size={20} />
-                </span>
-                <div>
-                  <h2 className="font-serif text-xl font-semibold leading-none text-ink">Shopping Bag</h2>
-                  <p className="mt-1 text-xs text-ink-faint">{itemCount} {itemCount === 1 ? 'item' : 'items'}</p>
-                </div>
-              </div>
-              <button type="button" onClick={onClose} className="btn-icon" aria-label="Close cart">
-                <HiOutlineX size={22} />
-              </button>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            onClick={onClose} className="fixed inset-0 bg-black/50 z-50" />
+          <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
+            transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+            className="fixed top-0 right-0 bottom-0 w-full max-w-md bg-white z-50 shadow-2xl flex flex-col">
+            <div className="flex items-center justify-between p-4 border-b">
+              <h2 className="font-serif text-lg">Cart ({itemCount})</h2>
+              <button onClick={onClose} className="p-2 hover:text-primary-600"><HiX size={22} /></button>
             </div>
 
-            {items.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
-                <div className="grid h-24 w-24 place-items-center rounded-full bg-primary-50 text-primary-500 dark:bg-primary-950/50">
-                  <HiOutlineShoppingBag size={40} />
-                </div>
-                <h3 className="mt-6 font-serif text-2xl text-ink">Your bag is empty</h3>
-                <p className="mt-2 text-sm text-ink-soft">Discover something beautiful from our curated collection.</p>
-                <Link to="/shop" onClick={onClose} className="btn-primary mt-7">
-                  Start Shopping <HiOutlineArrowRight size={16} />
-                </Link>
-              </div>
-            ) : (
-              <>
-                <div className="flex-1 space-y-3 overflow-y-auto px-5 py-5">
-                  {items.map((item) => {
-                    const unit = Number(item.discountPrice || item.price)
-                    return (
-                      <motion.div
-                        key={item.cartKey}
-                        layout
-                        initial={{ opacity: 0, x: 24 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: 24 }}
-                        className="flex gap-4 rounded-2xl border border-line bg-surface-2 p-3"
-                      >
-                        <Link to={`/shop/${item.slug}`} onClick={onClose} className="h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-line/50">
-                          {item.image && <img src={item.image} alt={item.name} className="h-full w-full object-cover" loading="lazy" />}
-                        </Link>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-start justify-between gap-2">
-                            <Link to={`/shop/${item.slug}`} onClick={onClose} className="line-clamp-2 text-sm font-semibold text-ink transition-colors hover:text-primary-600">
-                              {item.name}
-                            </Link>
-                            <button
-                              type="button"
-                              onClick={() => dispatch(removeFromCart(item.cartKey))}
-                              className="shrink-0 rounded-lg p-1 text-ink-faint transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/30"
-                              aria-label={`Remove ${item.name}`}
-                            >
-                              <HiOutlineTrash size={17} />
-                            </button>
-                          </div>
-                          {(item.size || item.color) && (
-                            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-ink-faint">
-                              {[item.size && `Size ${item.size}`, item.color].filter(Boolean).join(' · ')}
-                            </p>
-                          )}
-                          <div className="mt-2.5 flex items-center justify-between">
-                            <div className="flex items-center rounded-full border border-line bg-surface">
-                              <button
-                                type="button"
-                                onClick={() => dispatch(updateQuantity({ cartKey: item.cartKey, quantity: item.quantity - 1 }))}
-                                className="grid h-8 w-8 place-items-center rounded-l-full text-ink-soft transition-colors hover:bg-surface-2 hover:text-primary-600"
-                                aria-label="Decrease quantity"
-                              >
-                                <HiMinus size={13} />
-                              </button>
-                              <span className="w-7 text-center text-sm font-semibold text-ink">{item.quantity}</span>
-                              <button
-                                type="button"
-                                onClick={() => dispatch(updateQuantity({ cartKey: item.cartKey, quantity: item.quantity + 1 }))}
-                                className="grid h-8 w-8 place-items-center rounded-r-full text-ink-soft transition-colors hover:bg-surface-2 hover:text-primary-600"
-                                aria-label="Increase quantity"
-                              >
-                                <HiPlus size={13} />
-                              </button>
-                            </div>
-                            <p className="text-sm font-bold text-ink">PKR {(unit * item.quantity).toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</p>
-                          </div>
-                        </div>
-                      </motion.div>
-                    )
-                  })}
-                </div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {items.length === 0 ? (
+                <div className="text-center py-16 text-gray-400"><p className="text-lg">Your cart is empty</p></div>
+              ) : items.map((item) => (
+                <motion.div key={item.cartKey} layout initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}
+                  className="flex gap-4 bg-gray-50 rounded-xl p-3">
+                  <div className="w-20 h-20 bg-gray-200 rounded-lg overflow-hidden flex-shrink-0">
+                    {item.image && <img src={item.image} alt={item.name} className="w-full h-full object-cover" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <Link to={`/shop/${item.slug}`} onClick={onClose}
+                      className="font-medium text-sm hover:text-primary-600 line-clamp-1">{item.name}</Link>
+                    <p className="text-xs text-gray-500">{item.size && `Size: ${item.size}`} {item.color && `| ${item.color}`}</p>
+                    <p className="text-sm font-semibold mt-1">PKR {item.discountPrice || item.price}</p>
+                    <div className="flex items-center gap-2 mt-2">
+                      <button onClick={() => dispatch(updateQuantity({ cartKey: item.cartKey, quantity: item.quantity - 1 }))}
+                        className="p-1 rounded-md hover:bg-gray-200"><HiMinus size={14} /></button>
+                      <span className="text-sm font-medium w-6 text-center">{item.quantity}</span>
+                      <button onClick={() => dispatch(updateQuantity({ cartKey: item.cartKey, quantity: item.quantity + 1 }))}
+                        className="p-1 rounded-md hover:bg-gray-200"><HiPlus size={14} /></button>
+                      <button onClick={() => dispatch(removeFromCart(item.cartKey))}
+                        className="ml-auto p-1 text-red-400 hover:text-red-600"><HiTrash size={16} /></button>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
 
-                <div className="space-y-4 border-t border-line bg-surface px-5 py-5">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-ink-soft">Subtotal</span>
-                    <span className="font-bold text-ink">PKR {Number(total).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                  </div>
-                  <p className="flex items-center gap-2 rounded-xl bg-primary-50 px-3.5 py-2.5 text-xs font-medium text-primary-700 dark:bg-primary-950/40 dark:text-primary-300">
-                    <HiOutlineTruck size={16} className="shrink-0" /> Flat PKR 300 shipping · 50% advance, 50% on delivery
-                  </p>
-                  <Link to="/checkout" onClick={onClose} className="btn-primary w-full !py-4">
-                    Proceed to Checkout <HiOutlineArrowRight size={16} />
-                  </Link>
-                  <div className="flex items-center justify-between text-sm">
-                    <button type="button" onClick={onClose} className="font-medium text-ink-soft transition-colors hover:text-ink">
-                      Continue Shopping
-                    </button>
-                    <Link to="/cart" onClick={onClose} className="font-semibold text-primary-600 hover:underline">
-                      View Full Bag
-                    </Link>
-                  </div>
+            {items.length > 0 && (
+              <div className="border-t p-4 space-y-3">
+                <div className="flex justify-between text-lg font-semibold">
+                  <span>Total</span>
+                  <span>PKR {total.toFixed(2)}</span>
                 </div>
-              </>
+                <Link to="/checkout" onClick={onClose} className="btn-primary w-full text-center block">Checkout</Link>
+                <button onClick={onClose} className="w-full text-sm text-gray-500 hover:text-luxury-charcoal text-center">Continue Shopping</button>
+              </div>
             )}
-          </motion.aside>
+          </motion.div>
         </>
       )}
     </AnimatePresence>

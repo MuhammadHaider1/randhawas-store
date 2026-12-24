@@ -1,153 +1,66 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { useDispatch, useSelector } from 'react-redux'
+import { HiShoppingBag, HiClock } from 'react-icons/hi'
+import { useDispatch } from 'react-redux'
 import toast from 'react-hot-toast'
-import { HiOutlineShoppingBag, HiHeart, HiOutlineHeart, HiOutlineClock } from 'react-icons/hi'
 import { addToCart } from '../../store/cartSlice'
-import { toggleWishlist } from '../../store/wishlistSlice'
-
-const fmt = (n) => Number(n || 0).toLocaleString('en-PK')
 
 export default function ProductCard({ product, index = 0 }) {
   const dispatch = useDispatch()
   const isComing = product.is_coming_soon
-  const soldOut = product.is_in_stock === false
-  const wishlisted = useSelector((s) => s.wishlist.items.some((i) => i.id === product.id))
-
-  const isNew = !isComing && !!product.created_at &&
-    (Date.now() - new Date(product.created_at).getTime()) < 1000 * 60 * 60 * 24 * 45
-
   const handleAdd = (e) => {
+    if (isComing) return
     e.preventDefault()
-    e.stopPropagation()
-    if (isComing || soldOut) return
     dispatch(addToCart({ product, quantity: 1 }))
-    toast.success('Added to bag!')
-  }
-
-  const handleWishlist = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    dispatch(toggleWishlist(product))
-    if (wishlisted) toast('Removed from wishlist', { icon: '💔' })
-    else toast.success('Saved to wishlist')
+    toast.success('Added to cart!')
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.1 }}
-      transition={{ duration: 0.5, delay: Math.min(index, 7) * 0.06, ease: [0.22, 1, 0.36, 1] }}
-      className="h-full"
-    >
-      <Link
-        to={`/shop/${product.slug}`}
-        className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition-all duration-500 hover:-translate-y-1 hover:border-primary-200 hover:shadow-card dark:hover:border-primary-900"
-      >
-        {/* Image */}
-        <div className="relative aspect-[4/5] overflow-hidden bg-bg-alt">
+    <Link to={`/shop/${product.slug}`} className="group block">
+      <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }} transition={{ delay: index * 0.05 }}
+        className="bg-white dark:bg-gray-800 rounded-2xl overflow-hidden card-hover border border-gray-100 dark:border-gray-700">
+        <div className="relative aspect-square overflow-hidden bg-gray-100 dark:bg-gray-700">
           {product.primary_image ? (
-            <img
-              src={product.primary_image}
-              alt={product.name}
-              loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-            />
+            <img src={product.primary_image} alt={product.name}
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy" />
           ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-bg-alt via-surface-2 to-luxury-gold/20 text-ink-faint">
-              <span className="grid h-14 w-14 place-items-center rounded-full bg-surface/80 font-serif text-xl font-bold text-primary-600 shadow-soft">HR</span>
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em]">HR&rsquo;s Hub</span>
-            </div>
+            <div className="w-full h-full flex items-center justify-center text-gray-300 dark:text-gray-600 text-sm">No Image</div>
           )}
-
-          {/* Badges — burgundy + champagne gold */}
-          <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
-            {isComing ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-luxury-gold px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.1em] text-luxury-dark shadow-soft">
-                <HiOutlineClock size={11} /> Coming Soon
+          {isComing ? (
+              <span className="absolute top-3 left-3 bg-amber-500 dark:bg-amber-600 text-white text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
+                <HiClock size={12} /> Coming Soon
               </span>
-            ) : soldOut ? (
-              <span className="rounded-full bg-ink/80 px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.1em] text-base backdrop-blur">
-                Sold Out
-              </span>
-            ) : (
-              <>
-                {product.has_discount && (
-                  <span className="rounded-full bg-primary-600 px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.1em] text-white shadow-soft">
-                    -{product.discount_percent}% Off
-                  </span>
-                )}
-                {isNew && (
-                  <span className="rounded-full bg-luxury-gold px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.1em] text-luxury-dark shadow-soft">
-                    New Arrival
-                  </span>
-                )}
-                {!product.has_discount && !isNew && product.is_featured && (
-                  <span className="rounded-full bg-primary-600 px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.1em] text-white shadow-soft">
-                    Featured
-                  </span>
-                )}
-              </>
-            )}
-          </div>
-
-          {/* Wishlist */}
-          <button
-            type="button"
-            onClick={handleWishlist}
-            aria-label={wishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
-            aria-pressed={wishlisted}
-            className={`absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full shadow-soft backdrop-blur transition-all duration-300 hover:scale-110 ${
-              wishlisted
-                ? 'bg-surface text-primary-600'
-                : 'bg-surface/85 text-ink-soft hover:text-primary-600'
-            }`}
-          >
-            {wishlisted ? <HiHeart size={17} /> : <HiOutlineHeart size={17} />}
-          </button>
-
-          {/* Slide-up Add to Cart pill (always visible on touch screens) */}
-          {!isComing && !soldOut && (
-            <div className="absolute inset-x-3 bottom-3 translate-y-0 opacity-100 transition-all duration-300 ease-out sm:translate-y-5 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100">
-              <button
-                type="button"
-                onClick={handleAdd}
-                aria-label={`Add ${product.name} to cart`}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-primary-600 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-white shadow-glow transition-colors duration-300 hover:bg-primary-700 active:scale-[0.98]"
-              >
-                <HiOutlineShoppingBag size={15} /> Add to Cart
-              </button>
-            </div>
+          ) : product.has_discount ? (
+            <span className="absolute top-3 left-3 bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-full">
+              -{product.discount_percent}%
+            </span>
+          ) : null}
+          {!isComing && (
+            <button onClick={handleAdd}
+              className="absolute bottom-3 right-3 bg-white/90 backdrop-blur-sm p-2.5 rounded-full shadow-lg
+                         opacity-0 group-hover:opacity-100 transition-all duration-300 hover:bg-primary-600 hover:text-white">
+              <HiShoppingBag size={18} />
+            </button>
           )}
         </div>
-
-        {/* Details */}
-        <div className="flex flex-1 flex-col p-4">
-          <p className="truncate text-[9.5px] font-bold uppercase tracking-[0.2em] text-ink-faint">
-            {product.category_name || 'Collection'}
-          </p>
-          <h3 className="mt-1.5 line-clamp-2 font-serif text-[19px] font-semibold leading-snug text-ink transition-colors duration-300 group-hover:text-primary-600">
-            {product.name}
-          </h3>
-
-          <div className="mt-auto pt-3">
+        <div className="p-4">
+          <h3 className="font-medium text-sm text-gray-800 dark:text-gray-100 truncate">{product.name}</h3>
+          <p className="text-xs text-gray-400 dark:text-gray-500 mt-1 capitalize">{product.category_name}</p>
+          <div className="flex items-center gap-2 mt-2">
             {isComing ? (
-              <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-luxury-gold-deep">Coming Soon</span>
+              <span className="text-xs text-amber-600 font-medium">Coming Soon</span>
             ) : product.has_discount ? (
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <span className="text-[15px] font-bold text-primary-700 dark:text-primary-400">PKR {fmt(product.discount_price)}</span>
-                <span className="text-xs text-ink-faint line-through">PKR {fmt(product.price)}</span>
-              </div>
+              <>
+                <span className="font-semibold text-primary-600 dark:text-red-400">PKR {product.discount_price}</span>
+                <span className="text-sm text-gray-400 dark:text-gray-500 line-through">PKR {product.price}</span>
+              </>
             ) : (
-              <span className="text-[15px] font-bold text-ink">PKR {fmt(product.price)}</span>
-            )}
-            {product.sold_count > 0 && (
-              <p className="mt-1 text-[11px] font-medium text-ink-faint">{product.sold_count} {product.sold_count === 1 ? 'piece' : 'pieces'} sold</p>
+              <span className="font-semibold dark:text-red-400">PKR {product.price}</span>
             )}
           </div>
         </div>
-      </Link>
-    </motion.div>
+      </motion.div>
+    </Link>
   )
 }

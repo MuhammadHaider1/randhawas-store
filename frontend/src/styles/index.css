@@ -2,267 +2,41 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ------------------------------------------------------------------ */
-/*  Warm Editorial Luxury design tokens                                */
-/*  Soft Ivory · Warm Sand · Espresso Ink · Deep Burgundy · Champagne  */
-/* ------------------------------------------------------------------ */
 @layer base {
-  :root {
-    color-scheme: light;
-
-    /* Light surfaces — Warm Editorial Luxury */
-    --bg: 250 247 242;          /* Soft Ivory  #FAF7F2 */
-    --bg-alt: 243 236 225;      /* Warm Sand   #F3ECE1 */
-    --surface: 255 255 255;     /* Pure White  #FFFFFF */
-    --surface-2: 249 245 239;   /* Soft cream  #F9F5EF */
-    --ink: 28 25 23;            /* Espresso    #1C1917 */
-    --ink-soft: 107 101 94;     /* Warm Stone  #6B655E */
-    --ink-faint: 154 147 138;
-    --line: 230 221 208;        /* Soft Linen  #E6DDD0 */
-
-    /* Signature accent — Deep Burgundy / Wine */
-    --c-primary-50: 252 242 243;
-    --c-primary-100: 247 227 230;
-    --c-primary-200: 238 197 203;
-    --c-primary-300: 222 155 165;
-    --c-primary-400: 197 106 122;
-    --c-primary-500: 156 56 74;
-    --c-primary-600: 110 29 44;   /* #6E1D2C */
-    --c-primary-700: 82 20 32;    /* #521420 */
-    --c-primary-800: 66 17 27;
-    --c-primary-900: 54 16 25;
-    --c-primary-950: 30 9 14;
-  }
-
-  html.dark {
-    color-scheme: dark;
-
-    --bg: 24 20 18;
-    --bg-alt: 32 27 24;
-    --surface: 37 32 28;
-    --surface-2: 46 40 35;
-    --ink: 248 243 236;
-    --ink-soft: 199 190 178;
-    --ink-faint: 149 139 127;
-    --line: 67 58 51;
-
-    /* Softened burgundy tints for readable text on dark surfaces */
-    --c-primary-300: 238 186 194;
-    --c-primary-400: 216 128 143;
-    --c-primary-500: 168 59 78;
-  }
-
-  * {
-    border-color: rgb(var(--line));
-  }
-
-  html {
-    scroll-behavior: smooth;
-    -webkit-tap-highlight-color: transparent;
-  }
-
+  html { scroll-behavior: smooth; }
   body {
-    @apply font-sans text-ink bg-canvas antialiased;
-    transition: background-color 0.35s ease, color 0.35s ease;
-    overflow-x: hidden;
+    @apply font-sans text-luxury-charcoal bg-luxury-cream antialiased transition-colors duration-300;
   }
-
-  h1, h2, h3, h4, h5 {
-    @apply font-serif;
+  .dark body,
+  body.dark {
+    @apply bg-gray-950 text-gray-100;
   }
-
-  ::selection {
-    background: rgb(var(--c-primary-600) / 0.92);
-    color: #FAF7F2;
-  }
-
-  :focus-visible {
-    outline: 2px solid rgb(var(--c-primary-600));
-    outline-offset: 2px;
-  }
-
-  /* Slim, themed scrollbar */
-  ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-  ::-webkit-scrollbar-track {
-    background: rgb(var(--bg));
-  }
-  ::-webkit-scrollbar-thumb {
-    background: rgb(var(--line));
-    border-radius: 999px;
-    border: 2px solid rgb(var(--bg));
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: rgb(var(--c-primary-400));
-  }
+  h1, h2, h3, h4, h5 { @apply font-serif; }
 }
 
-/* ------------------------------------------------------------------ */
-/*  Reusable components                                                */
-/* ------------------------------------------------------------------ */
 @layer components {
   .btn-primary {
-    @apply relative inline-flex items-center justify-center gap-2 bg-primary-600 text-white
-           px-7 py-3.5 rounded-full text-sm font-semibold tracking-wide
-           shadow-glow transition-all duration-300
-           hover:bg-primary-700 hover:-translate-y-0.5 active:translate-y-0
-           focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2
-           disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:bg-primary-600;
-  }
-
-  .btn-outline {
-    @apply inline-flex items-center justify-center gap-2 border border-ink/30 text-ink
-           px-7 py-3.5 rounded-full text-sm font-semibold tracking-wide bg-transparent
-           transition-all duration-300 hover:bg-ink hover:text-canvas hover:border-ink hover:-translate-y-0.5
-           active:translate-y-0
-           focus:outline-none focus-visible:ring-2 focus-visible:ring-ink/40 focus-visible:ring-offset-2
+    @apply bg-primary-600 text-white px-8 py-3 rounded-full font-medium
+           hover:bg-primary-700 transition-all duration-300
+           focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2
            disabled:opacity-50 disabled:cursor-not-allowed;
   }
-
+  .btn-outline {
+    @apply border-2 border-luxury-charcoal text-luxury-charcoal px-8 py-3 rounded-full font-medium
+           hover:bg-luxury-charcoal hover:text-white transition-all duration-300
+           focus:outline-none focus:ring-2 focus:ring-luxury-charcoal focus:ring-offset-2;
+  }
   .btn-gold {
-    @apply inline-flex items-center justify-center gap-2 bg-luxury-gold text-luxury-dark
-           px-7 py-3.5 rounded-full text-sm font-semibold tracking-wide
-           shadow-glow-gold transition-all duration-300
-           hover:bg-luxury-gold-deep hover:text-white hover:-translate-y-0.5 active:translate-y-0
-           focus:outline-none focus-visible:ring-2 focus-visible:ring-luxury-gold focus-visible:ring-offset-2;
+    @apply bg-luxury-gold text-white px-8 py-3 rounded-full font-medium
+           hover:bg-yellow-700 transition-all duration-300;
   }
-
-  .btn-soft {
-    @apply inline-flex items-center justify-center gap-2 bg-primary-50 text-primary-700
-           px-6 py-3 rounded-full text-sm font-semibold transition-all duration-300
-           hover:bg-primary-100 hover:-translate-y-0.5
-           dark:bg-primary-950/60 dark:text-primary-300 dark:hover:bg-primary-900/60;
-  }
-
-  .btn-icon {
-    @apply relative inline-flex items-center justify-center h-10 w-10 rounded-full
-           text-ink-soft transition-all duration-300
-           hover:bg-primary-50 hover:text-primary-600 dark:hover:bg-primary-950/50 dark:hover:text-primary-300;
-  }
-
-  .input {
-    @apply w-full min-w-0 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink
-           placeholder:text-ink-faint transition-all duration-200
-           focus:border-primary-500 focus:outline-none focus:ring-4 focus:ring-primary-600/10;
-  }
-
-  .label {
-    @apply block text-[11px] font-bold uppercase tracking-[0.16em] text-ink-soft mb-1.5;
-  }
-
-  .card {
-    @apply rounded-2xl border border-line bg-surface;
-  }
-
-  .card-hover {
-    @apply transition-all duration-500 hover:-translate-y-1.5 hover:shadow-card;
-  }
-
-  .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-surface
-           px-3.5 py-1.5 text-xs font-semibold text-ink-soft;
-  }
-
   .section-title {
-    @apply font-serif text-[2.1rem] md:text-[2.6rem] lg:text-[3.15rem] font-semibold text-ink leading-[1.08] tracking-[-0.01em];
+    @apply font-serif text-3xl md:text-4xl lg:text-5xl font-semibold text-luxury-charcoal;
   }
-
-  .section-eyebrow {
-    @apply inline-flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.26em] text-primary-600 dark:text-primary-400;
-  }
-
   .section-subtitle {
-    @apply text-base text-ink-soft mt-3 leading-relaxed;
+    @apply text-lg text-gray-500 mt-2;
   }
-
-  .glass {
-    @apply bg-canvas/85 backdrop-blur-md;
-  }
-
-  .nav-link {
-    @apply relative inline-flex items-center gap-1 py-2 text-[11.5px] font-semibold uppercase tracking-[0.2em]
-           text-ink-soft transition-colors duration-200 hover:text-primary-600 dark:hover:text-primary-400;
-  }
-
-  .nav-link::after {
-    content: '';
-    @apply absolute left-0 -bottom-0.5 h-[1.5px] w-full origin-left scale-x-0 rounded-full bg-primary-600
-           transition-transform duration-300 dark:bg-primary-400;
-  }
-
-  .nav-link:hover::after,
-  .nav-link.is-active::after {
-    @apply scale-x-100;
-  }
-
-  .nav-link.is-active {
-    @apply text-primary-600 dark:text-primary-300;
-  }
-
-  .footer-link {
-    @apply inline-flex items-center gap-2 text-sm text-white/65 transition-all duration-200 hover:text-luxury-gold hover:translate-x-1;
-  }
-
-  .skeleton {
-    @apply relative overflow-hidden bg-line/70 rounded-xl;
-  }
-
-  .skeleton::after {
-    content: '';
-    @apply absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/50 to-transparent animate-shimmer;
-  }
-}
-
-/* ------------------------------------------------------------------ */
-/*  Utilities & motion                                                 */
-/* ------------------------------------------------------------------ */
-@layer utilities {
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-  .no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-  .text-balance {
-    text-wrap: balance;
-  }
-  .text-pretty {
-    text-wrap: pretty;
-  }
-  .bg-noise {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
-  }
-  .mask-fade-x {
-    -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
-    mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
-  }
-  .marquee-wrap:hover .animate-marquee {
-    animation-play-state: paused;
-  }
-  .text-gradient-accent {
-    background-image: linear-gradient(100deg, rgb(var(--c-primary-500)), rgb(var(--c-primary-700)) 55%, #C4A47C);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-  .pattern-dots {
-    background-image: radial-gradient(rgb(var(--c-primary-600) / 0.14) 1px, transparent 1px);
-    background-size: 18px 18px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  .card-hover {
+    @apply transition-all duration-500 hover:shadow-xl hover:-translate-y-1;
   }
 }

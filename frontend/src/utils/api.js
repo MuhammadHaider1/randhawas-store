@@ -7,26 +7,37 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
+const PUBLIC_AUTH_PATHS = ['/auth/login/', '/auth/register/', '/auth/refresh/']
+
 api.interceptors.request.use((config) => {
+  const url = config.url || ''
+  const isPublicAuth = PUBLIC_AUTH_PATHS.some((path) => url.includes(path))
   const token = localStorage.getItem('access')
-  if (token) config.headers.Authorization = `Bearer ${token}`
+  if (token && !isPublicAuth) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 
 api.interceptors.response.use(
   (r) => r,
   async (error) => {
-    if (error.response?.status === 401 && !error.config._retry) {
+    const requestUrl = error.config?.url || ''
+    const isPublicAuth = PUBLIC_AUTH_PATHS.some((path) => requestUrl.includes(path))
+    if (error.response?.status === 401 && !error.config?._retry && !isPublicAuth) {
       error.config._retry = true
-      try {
-        const refresh = localStorage.getItem('refresh')
-        if (refresh) {
+      const refresh = localStorage.getItem('refresh')
+      if (refresh) {
+        try {
           const { data } = await axios.post(`${API_URL}/auth/refresh/`, { refresh })
           localStorage.setItem('access', data.access)
           error.config.headers.Authorization = `Bearer ${data.access}`
           return api(error.config)
+        } catch {
+          localStorage.removeItem('access')
+          localStorage.removeItem('refresh')
         }
-      } catch { localStorage.removeItem('access'); localStorage.removeItem('refresh') }
+      } else {
+        localStorage.removeItem('access')
+      }
     }
     return Promise.reject(error)
   }

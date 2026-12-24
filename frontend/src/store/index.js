@@ -2,8 +2,7 @@ import { configureStore } from '@reduxjs/toolkit'
 import cartReducer from './cartSlice'
 import authReducer from './authSlice'
 import productReducer from './productSlice'
-import wishlistReducer from './wishlistSlice'
 
 export const store = configureStore({
-  reducer: { cart: cartReducer, auth: authReducer, products: productReducer, wishlist: wishlistReducer },
+  reducer: { cart: cartReducer, auth: authReducer, products: productReducer },
 })

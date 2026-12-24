@@ -75,14 +75,17 @@ class AdminProductSerializer(serializers.ModelSerializer):
         return data
 
     def to_internal_value(self, data):
+        # Multipart requests arrive as an immutable QueryDict; copy it before
+        # turning the JSON-string fields into real lists/objects.
+        parsed = data.dict() if hasattr(data, 'dict') else dict(data)
         for field in ('sizes', 'colors', 'attributes'):
-            val = data.get(field)
+            val = parsed.get(field)
             if isinstance(val, str):
                 try:
-                    data[field] = json.loads(val)
+                    parsed[field] = json.loads(val or ('{}' if field == 'attributes' else '[]'))
                 except (json.JSONDecodeError, TypeError):
-                    data[field] = {} if field == 'attributes' else []
-        return super().to_internal_value(data)
+                    parsed[field] = {} if field == 'attributes' else []
+        return super().to_internal_value(parsed)
 
 class AdminOrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only=True)

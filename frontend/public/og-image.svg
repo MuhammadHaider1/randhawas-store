@@ -1,23 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1C1917"/>
-      <stop offset="100%" stop-color="#521420"/>
+      <stop offset="0%" style="stop-color:#1A1A2E"/>
+      <stop offset="100%" style="stop-color:#16213E"/>
     </linearGradient>
-    <radialGradient id="glow" cx="0.8" cy="0.1" r="0.6">
-      <stop offset="0" stop-color="#C4A47C" stop-opacity="0.22"/>
-      <stop offset="1" stop-color="#C4A47C" stop-opacity="0"/>
-    </radialGradient>
   </defs>
   <rect width="1200" height="630" fill="url(#bg)"/>
-  <rect width="1200" height="630" fill="url(#glow)"/>
-  <rect x="50" y="50" width="1100" height="530" rx="28" fill="none" stroke="#C4A47C" stroke-width="2"/>
-  <rect x="536" y="128" width="128" height="128" rx="34" fill="#6E1D2C"/>
-  <circle cx="640" cy="236" r="22" fill="#C4A47C" fill-opacity="0.45"/>
-  <text x="600" y="216" font-family="Georgia, 'Times New Roman', serif" font-size="58" font-weight="bold" letter-spacing="-3" fill="#FAF7F2" text-anchor="middle">HR</text>
-  <circle cx="638" cy="152" r="6" fill="#C4A47C"/>
-  <text x="600" y="344" font-family="Georgia, 'Times New Roman', serif" font-size="82" fill="#FAF7F2" text-anchor="middle" font-weight="bold">HR’s <tspan fill="#C4A47C">Hub</tspan></text>
-  <text x="600" y="408" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="bold" letter-spacing="7" fill="#C4A47C" text-anchor="middle">PREMIUM WOMEN’S FASHION</text>
-  <text x="600" y="464" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#FAF7F2" fill-opacity="0.7" text-anchor="middle">Heels • Suits • Bangles • Jewelry • Makeup</text>
-  <text x="600" y="530" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#C4A47C" text-anchor="middle" letter-spacing="2">randhawas-store.vercel.app</text>
+  <rect x="50" y="50" width="1100" height="530" rx="20" fill="none" stroke="#C9A96E" stroke-width="2"/>
+  <text x="600" y="200" font-family="serif" font-size="80" fill="#C9A96E" text-anchor="middle" font-weight="bold">HR's Hub</text>
+  <text x="600" y="300" font-family="sans-serif" font-size="36" fill="#FFFFFF" text-anchor="middle">Premium Women's Fashion</text>
+  <text x="600" y="380" font-family="sans-serif" font-size="28" fill="#AAAAAA" text-anchor="middle">Heels • Suits • Jewelry • Makeup</text>
+  <text x="600" y="480" font-family="sans-serif" font-size="24" fill="#C9A96E" text-anchor="middle">randhawas-store.vercel.app</text>
 </svg>
