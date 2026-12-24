@@ -1,6 +1,6 @@
 import { Routes, Route } from 'react-router-dom'
 import { useEffect, useRef } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import { useDispatch } from 'react-redux'
 import { fetchCategories, fetchFeatured, fetchComingSoon } from './store/productSlice'
 import { fetchMe } from './store/authSlice'
 import { ThemeProvider } from './context/ThemeContext'
@@ -13,6 +13,7 @@ import Checkout from './pages/Checkout'
 import OrderSuccess from './pages/OrderSuccess'
 import OrderTrack from './pages/OrderTrack'
 import Profile from './pages/Profile'
+import Wishlist from './pages/Wishlist'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import AdminLayout from './pages/admin/AdminLayout'
@@ -26,7 +27,6 @@ import ErrorBoundary from './components/ui/ErrorBoundary'
 
 export default function App() {
   const dispatch = useDispatch()
-  const isAuthenticated = useSelector((s) => s.auth.isAuthenticated)
   const fetched = useRef(false)
 
   useEffect(() => {
@@ -52,6 +52,7 @@ export default function App() {
             <Route path="order-success/:orderId" element={<OrderSuccess />} />
             <Route path="order-tracking" element={<OrderTrack />} />
             <Route path="profile" element={<Profile />} />
+            <Route path="wishlist" element={<Wishlist />} />
             <Route path="login" element={<Login />} />
             <Route path="register" element={<Register />} />
           </Route>

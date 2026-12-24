@@ -1,14 +1,22 @@
 import { useState, useEffect, useRef } from 'react'
 import { useSelector } from 'react-redux'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
+import {
+  HiOutlineUser, HiOutlineMail, HiOutlinePhone, HiOutlineChatAlt2,
+  HiOutlineLocationMarker, HiOutlineDocumentText, HiOutlineCamera,
+  HiOutlineShieldCheck, HiOutlineTruck, HiOutlineExclamationCircle,
+  HiOutlineArrowRight, HiOutlineSparkles, HiOutlineX,
+} from 'react-icons/hi'
 import api from '../utils/api'
 
 const paymentMethods = [
-  { value: 'advance_easypaisa', label: '50% Advance via EasyPaisa/JazzCash', desc: 'Send 50% payment & upload receipt' },
+  { value: 'advance_easypaisa', label: '50% Advance via EasyPaisa / JazzCash', desc: 'Send 50% payment & upload receipt' },
   { value: 'advance_bank', label: '50% Advance via Bank Transfer', desc: 'Bank transfer & upload receipt' },
 ]
+
+const money = (n) => Number(n || 0).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export default function Checkout() {
   const { items, total } = useSelector((s) => s.cart)
@@ -93,151 +101,290 @@ export default function Checkout() {
     : accounts?.easypaisa
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pt-24">
-      <h1 className="font-serif text-3xl font-semibold mb-8">Checkout</h1>
-      <div className="grid lg:grid-cols-5 gap-8">
-        <motion.form ref={formRef} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}
-          onSubmit={handleSubmit} className="lg:col-span-3 space-y-6" encType="multipart/form-data">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+      {/* Header */}
+      <div className="mb-8">
+        <nav className="flex items-center gap-2 text-xs font-semibold text-ink-faint" aria-label="Breadcrumb">
+          <Link to="/" className="hover:text-primary-600">Home</Link>
+          <span>/</span>
+          <Link to="/cart" className="hover:text-primary-600">Bag</Link>
+          <span>/</span>
+          <span className="text-ink-soft">Checkout</span>
+        </nav>
+        <div className="mt-4">
+          <span className="section-eyebrow"><HiOutlineSparkles size={14} /> Almost there</span>
+          <h1 className="mt-2.5 font-serif text-3xl font-semibold text-ink sm:text-4xl">Secure Checkout</h1>
+          <p className="mt-1.5 text-sm text-ink-soft">
+            Complete your details, send the 50% advance, and upload your receipt — we’ll verify and dispatch.
+          </p>
+        </div>
+      </div>
 
-          <div className="bg-white rounded-xl p-6 border space-y-4">
-            <h2 className="font-medium text-lg">Contact Information</h2>
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div><label className="text-sm font-medium">Full Name *</label>
-                <input type="text" name="customer_name" value={form.customer_name} onChange={handleChange}
-                  className="w-full mt-1 px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none" required /></div>
-              <div><label className="text-sm font-medium">Email</label>
-                <input type="email" name="customer_email" value={form.customer_email} onChange={handleChange}
-                  className="w-full mt-1 px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none" /></div>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-5">
+        <motion.form
+          ref={formRef}
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          onSubmit={handleSubmit}
+          className="w-full min-w-0 space-y-6 lg:col-span-3"
+          encType="multipart/form-data"
+        >
+          {/* Contact */}
+          <section className="min-w-0 rounded-2xl border border-line bg-surface p-6 shadow-soft sm:p-7">
+            <div className="mb-5 flex items-center gap-3">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary-50 font-serif text-base font-bold text-primary-600 dark:bg-primary-950/50 dark:text-primary-300">1</span>
+              <div>
+                <h2 className="font-serif text-xl font-semibold text-ink">Contact Information</h2>
+                <p className="text-xs text-ink-soft">We’ll use this to confirm your order</p>
+              </div>
             </div>
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div><label className="text-sm font-medium">Phone Number *</label>
-                <input type="tel" name="customer_phone" value={form.customer_phone} onChange={handleChange}
-                  className="w-full mt-1 px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none" required /></div>
-              <div><label className="text-sm font-medium">WhatsApp Number</label>
-                <input type="tel" name="customer_whatsapp" value={form.customer_whatsapp} onChange={handleChange}
-                  className="w-full mt-1 px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none" /></div>
+            <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="label" htmlFor="co-name">Full Name *</label>
+                <div className="relative">
+                  <HiOutlineUser size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-faint" />
+                  <input id="co-name" type="text" name="customer_name" value={form.customer_name} onChange={handleChange} placeholder="Your full name" className="input !pl-11" required />
+                </div>
+              </div>
+              <div>
+                <label className="label" htmlFor="co-email">Email</label>
+                <div className="relative">
+                  <HiOutlineMail size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-faint" />
+                  <input id="co-email" type="email" name="customer_email" value={form.customer_email} onChange={handleChange} placeholder="you@example.com" className="input !pl-11" />
+                </div>
+              </div>
+              <div>
+                <label className="label" htmlFor="co-phone">Phone Number *</label>
+                <div className="relative">
+                  <HiOutlinePhone size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-faint" />
+                  <input id="co-phone" type="tel" name="customer_phone" value={form.customer_phone} onChange={handleChange} placeholder="03XX XXXXXXX" className="input !pl-11" required />
+                </div>
+              </div>
+              <div>
+                <label className="label" htmlFor="co-whatsapp">WhatsApp Number</label>
+                <div className="relative">
+                  <HiOutlineChatAlt2 size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-faint" />
+                  <input id="co-whatsapp" type="tel" name="customer_whatsapp" value={form.customer_whatsapp} onChange={handleChange} placeholder="03XX XXXXXXX" className="input !pl-11" />
+                </div>
+              </div>
             </div>
-          </div>
+          </section>
 
-          <div className="bg-white rounded-xl p-6 border space-y-4">
-            <h2 className="font-medium text-lg">Shipping Address</h2>
-            <textarea name="shipping_address" value={form.shipping_address} onChange={handleChange} rows={3}
-              className="w-full mt-1 px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none" required />
-            <div><label className="text-sm font-medium">City</label>
-              <input type="text" name="city" value={form.city} onChange={handleChange}
-                className="w-full mt-1 px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none" /></div>
-          </div>
+          {/* Shipping */}
+          <section className="min-w-0 rounded-2xl border border-line bg-surface p-6 shadow-soft sm:p-7">
+            <div className="mb-5 flex items-center gap-3">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary-50 font-serif text-base font-bold text-primary-600 dark:bg-primary-950/50 dark:text-primary-300">2</span>
+              <div>
+                <h2 className="font-serif text-xl font-semibold text-ink">Shipping Address</h2>
+                <p className="text-xs text-ink-soft">Flat PKR 300 delivery nationwide</p>
+              </div>
+            </div>
+            <div className="space-y-4">
+              <div>
+                <label className="label" htmlFor="co-address">Complete Address *</label>
+                <div className="relative">
+                  <HiOutlineLocationMarker size={17} className="pointer-events-none absolute left-4 top-4 text-ink-faint" />
+                  <textarea id="co-address" name="shipping_address" value={form.shipping_address} onChange={handleChange} rows={3} placeholder="House #, street, area…" className="input !pl-11 resize-none" required />
+                </div>
+              </div>
+              <div className="sm:max-w-xs">
+                <label className="label" htmlFor="co-city">City</label>
+                <input id="co-city" type="text" name="city" value={form.city} onChange={handleChange} placeholder="e.g. Lahore" className="input" />
+              </div>
+              <div>
+                <label className="label" htmlFor="co-notes">Order Notes <span className="font-medium normal-case tracking-normal text-ink-faint">(optional)</span></label>
+                <textarea id="co-notes" name="notes" value={form.notes} onChange={handleChange} rows={2} placeholder="Any special requests?" className="input resize-none" />
+              </div>
+            </div>
+          </section>
 
-          <div className="bg-white rounded-xl p-6 border space-y-4">
-            <h2 className="font-medium text-lg">Payment Method</h2>
-            <div className="space-y-3">
-              {paymentMethods.map((pm) => (
-                <label key={pm.value} onClick={() => setPaymentMethod(pm.value)}
-                  className={`flex items-start gap-3 p-4 rounded-lg border cursor-pointer transition-all
-                    ${paymentMethod === pm.value ? 'border-primary-500 bg-primary-50/50 ring-1 ring-primary-500' : 'hover:border-gray-300'}`}>
-                  <input type="radio" name="payment_method" value={pm.value}
-                    checked={paymentMethod === pm.value} onChange={() => {}} className="mt-1 accent-primary-600" />
-                  <div>
-                    <p className="font-medium text-sm">{pm.label}</p>
-                    <p className="text-xs text-gray-500 mt-0.5">{pm.desc}</p>
-                  </div>
-                </label>
-              ))}
+          {/* Payment */}
+          <section className="min-w-0 rounded-2xl border border-line bg-surface p-6 shadow-soft sm:p-7">
+            <div className="mb-5 flex items-center gap-3">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary-50 font-serif text-base font-bold text-primary-600 dark:bg-primary-950/50 dark:text-primary-300">3</span>
+              <div>
+                <h2 className="font-serif text-xl font-semibold text-ink">Payment Method</h2>
+                <p className="text-xs text-ink-soft">Pay 50% now, remaining 50% on delivery</p>
+              </div>
             </div>
 
-            <AnimatePresence>
+            <div className="min-w-0 space-y-3">
+              {paymentMethods.map((pm) => {
+                const active = paymentMethod === pm.value
+                return (
+                  <label
+                    key={pm.value}
+                    onClick={() => setPaymentMethod(pm.value)}
+                    className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-all ${
+                      active
+                        ? 'border-primary-500 bg-primary-50/60 ring-2 ring-primary-500/20 dark:bg-primary-950/40'
+                        : 'border-line hover:border-primary-200 hover:bg-surface-2/60'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="payment_method"
+                      value={pm.value}
+                      checked={active}
+                      onChange={() => {}}
+                      className="mt-1 accent-primary-600"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-ink">{pm.label}</p>
+                      <p className="mt-0.5 text-xs text-ink-soft">{pm.desc}</p>
+                    </div>
+                  </label>
+                )
+              })}
+            </div>
+
+            <AnimatePresence initial={false}>
               {currentAccount && (
-                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 space-y-2 mt-2">
-                    <p className="font-semibold text-sm text-amber-800">
-                      Send <span className="text-lg">PKR {advanceAmount}</span> (50% of PKR {orderTotal.toFixed(2)})
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.25 }}
+                  className="overflow-hidden"
+                >
+                  <div className="mt-4 space-y-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-500/30 dark:bg-amber-500/10">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <p className="text-sm font-bold text-amber-800 dark:text-amber-200">
+                        Send <span className="font-serif text-2xl text-amber-900 dark:text-amber-100">PKR {advanceAmount}</span>
+                      </p>
+                      <span className="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold text-amber-800 dark:bg-amber-500/15 dark:text-amber-200">
+                        50% of PKR {money(orderTotal)}
+                      </span>
+                    </div>
+                    <p className="text-xs font-medium text-amber-700 dark:text-amber-300/85">
+                      Remaining PKR {remainingAmount} will be collected on delivery.
                     </p>
-                    <p className="text-xs text-amber-600">Remaining PKR {remainingAmount} will be collected on delivery</p>
-                    <div className="text-sm space-y-1 text-amber-900">
+
+                    <div className="space-y-1.5 rounded-xl bg-white/70 p-4 text-sm text-amber-900 dark:bg-amber-950/25 dark:text-amber-100">
                       {paymentMethod === 'advance_easypaisa' && (
                         <>
-                          <p><span className="font-medium">JazzCash:</span> {accounts?.easypaisa?.number || '03257163224'}</p>
-                          <p><span className="font-medium">EasyPaisa:</span> {accounts?.easypaisa?.number || '03257163224'}</p>
-                          <p><span className="font-medium">NayaPay:</span> {accounts?.easypaisa?.number || '03257163224'}</p>
-                          <p><span className="font-medium">Account Holder:</span> {accounts?.easypaisa?.holder || 'Muhammed Haider'}</p>
+                          <div className="flex justify-between gap-3"><span className="font-semibold">JazzCash</span><span>{accounts?.easypaisa?.number || '03257163224'}</span></div>
+                          <div className="flex justify-between gap-3"><span className="font-semibold">EasyPaisa</span><span>{accounts?.easypaisa?.number || '03257163224'}</span></div>
+                          <div className="flex justify-between gap-3"><span className="font-semibold">NayaPay</span><span>{accounts?.easypaisa?.number || '03257163224'}</span></div>
+                          <div className="flex justify-between gap-3"><span className="font-semibold">Account Holder</span><span>{accounts?.easypaisa?.holder || 'Muhammed Haider'}</span></div>
                         </>
                       )}
                       {paymentMethod === 'advance_bank' && (
-                        <div>
-                          <p><span className="font-medium">Bank:</span> {accounts?.bank?.bank_name}</p>
-                          <p><span className="font-medium">Account Title:</span> {accounts?.bank?.account_title}</p>
-                          <p><span className="font-medium">Account #:</span> {accounts?.bank?.account_number}</p>
-                          {accounts?.bank?.iban && <p><span className="font-medium">IBAN:</span> {accounts?.bank?.iban}</p>}
+                        <>
+                          <div className="flex justify-between gap-3"><span className="font-semibold">Bank</span><span>{accounts?.bank?.bank_name}</span></div>
+                          <div className="flex justify-between gap-3"><span className="font-semibold">Account Title</span><span>{accounts?.bank?.account_title}</span></div>
+                          <div className="flex justify-between gap-3"><span className="font-semibold">Account #</span><span>{accounts?.bank?.account_number}</span></div>
+                          {accounts?.bank?.iban && (
+                            <div className="flex justify-between gap-3"><span className="font-semibold">IBAN</span><span className="break-all text-right">{accounts?.bank?.iban}</span></div>
+                          )}
+                        </>
+                      )}
+                    </div>
+
+                    <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium leading-relaxed text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+                      <HiOutlineExclamationCircle size={17} className="mt-0.5 shrink-0" />
+                      <span>Server payment verification may be delayed. In case of delay, please use Bank Transfer or contact us on WhatsApp. Your order will only ship after payment is confirmed.</span>
+                    </div>
+
+                    {/* Receipt upload */}
+                    <div>
+                      <label className="label !text-amber-900 dark:!text-amber-100">Upload Payment Receipt / Screenshot *</label>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-amber-300 bg-white/80 px-4 py-2.5 text-xs font-bold text-amber-800 shadow-soft transition-colors hover:bg-white dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200 dark:hover:bg-amber-950/50">
+                          <HiOutlineCamera size={17} /> {receiptFile ? 'Change Receipt' : 'Choose Receipt Image'}
+                          <input type="file" accept="image/*" onChange={handleReceipt} className="sr-only" />
+                        </label>
+                        {receiptFile && <span className="max-w-[12rem] truncate text-[11px] font-medium text-amber-700 dark:text-amber-300">{receiptFile.name}</span>}
+                      </div>
+                      {receiptPreview && (
+                        <div className="relative mt-3 inline-block">
+                          <img src={receiptPreview} alt="Receipt preview" className="h-28 w-28 rounded-2xl border-2 border-amber-300 object-cover shadow-soft dark:border-amber-500/40" />
+                          <button
+                            type="button"
+                            onClick={() => { setReceiptFile(null); setReceiptPreview(null) }}
+                            className="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-red-500 text-white shadow"
+                            aria-label="Remove receipt image"
+                          >
+                            <HiOutlineX size={13} />
+                          </button>
                         </div>
                       )}
                     </div>
                   </div>
-
-                  <div className="mt-3 bg-red-50 border border-red-200 rounded-lg p-3">
-                    <p className="text-xs text-red-700 font-medium">⚠ Note: Server payment verification may be delayed. In case of delay, please use Bank Transfer or contact us on WhatsApp. Your order will only ship after payment is confirmed.</p>
-                  </div>
-
-                  <div className="mt-3">
-                    <label className="text-sm font-medium">Upload Payment Receipt/Screenshot *</label>
-                    <input type="file" accept="image/*" onChange={handleReceipt}
-                      className="w-full mt-1 text-sm file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100" />
-                    {receiptPreview && (
-                      <div className="mt-2 relative inline-block">
-                        <img src={receiptPreview} alt="Receipt" className="h-24 rounded-lg border object-cover" />
-                      </div>
-                    )}
-                  </div>
                 </motion.div>
               )}
             </AnimatePresence>
-          </div>
+          </section>
 
-          <div className="bg-white rounded-xl p-6 border space-y-4">
-            <h2 className="font-medium text-lg">Order Notes</h2>
-            <textarea name="notes" value={form.notes} onChange={handleChange} rows={2}
-              placeholder="Any special requests?" className="w-full mt-1 px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none" />
-          </div>
-
-          <button type="submit" disabled={loading} className="btn-primary w-full py-4 text-lg">
-            {loading ? 'Processing...' : `Place Order – PKR ${total.toFixed(2)}`}
+          <button type="submit" disabled={loading} className="btn-primary group w-full !py-4 text-base disabled:opacity-60 sm:text-lg">
+            {loading ? 'Processing…' : <>Place Order – PKR {money(total + SHIPPING_FEE)} <HiOutlineArrowRight size={19} className="transition-transform group-hover:translate-x-1" /></>}
           </button>
+          <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-ink-faint">
+            <HiOutlineShieldCheck size={14} /> Your details are only used to process and deliver this order.
+          </p>
         </motion.form>
 
-        <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="lg:col-span-2">
-          <div className="bg-white rounded-xl p-6 border sticky top-24 space-y-4">
-            <h2 className="font-medium text-lg">Order Summary</h2>
-            <div className="space-y-3">
+        {/* Summary */}
+        <motion.aside
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.08 }}
+          className="lg:col-span-2"
+        >
+          <div className="sticky top-32 space-y-5 rounded-[1.9rem] border border-line bg-surface p-6 shadow-card sm:p-7">
+            <div className="flex items-center justify-between">
+              <h2 className="font-serif text-xl font-semibold text-ink">Order Summary</h2>
+              <Link to="/cart" className="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400">Edit bag</Link>
+            </div>
+
+            <div className="max-h-72 space-y-3 overflow-y-auto pr-1 no-scrollbar">
               {items.map((item) => (
                 <div key={item.cartKey} className="flex gap-3">
-                  <div className="w-16 h-16 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0">
-                    {item.image && <img src={item.image} alt={item.name} className="w-full h-full object-cover" />}
+                  <div className="h-16 w-14 shrink-0 overflow-hidden rounded-xl bg-surface-2">
+                    {item.image ? (
+                      <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="grid h-full w-full place-items-center font-serif text-base font-bold text-primary-400">HR</span>
+                    )}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{item.name}</p>
-                    <p className="text-xs text-gray-500">x{item.quantity} {item.size && `– ${item.size}`}</p>
-                    <p className="text-sm font-semibold">PKR {((item.discountPrice || item.price) * item.quantity).toFixed(2)}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-ink">{item.name}</p>
+                    <p className="mt-0.5 text-[11px] text-ink-faint">
+                      Qty {item.quantity}{item.size ? ` · ${item.size}` : ''}{item.color ? ` · ${item.color}` : ''}
+                    </p>
+                    <p className="mt-0.5 text-sm font-bold text-ink">PKR {money((item.discountPrice || item.price) * item.quantity)}</p>
                   </div>
                 </div>
               ))}
             </div>
-            <hr />
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between"><span className="text-gray-500">Subtotal</span><span>PKR {subtotal.toFixed(2)}</span></div>
+
+            <div className="h-px bg-line" />
+
+            <div className="space-y-2.5 text-sm">
+              <div className="flex justify-between"><span className="text-ink-soft">Subtotal</span><span className="font-medium text-ink">PKR {money(subtotal)}</span></div>
               {productDiscount > 0 && (
-                <div className="flex justify-between text-red-500"><span>Discount</span><span>-PKR {productDiscount.toFixed(2)}</span></div>
+                <div className="flex justify-between text-emerald-600 dark:text-emerald-400"><span>Discount</span><span>− PKR {money(productDiscount)}</span></div>
               )}
-              <div className="flex justify-between"><span className="text-gray-500">Shipping</span><span className="text-gray-500">PKR 300</span></div>
-              <div className="flex justify-between text-amber-700"><span>Advance (50%)</span><span className="font-semibold">PKR {advanceAmount}</span></div>
-              <div className="flex justify-between text-gray-500"><span>Remaining on Delivery</span><span>PKR {remainingAmount}</span></div>
-              <hr />
-              <div className="flex justify-between text-lg font-semibold"><span>Total</span><span>PKR {orderTotal.toFixed(2)}</span></div>
+              <div className="flex justify-between"><span className="text-ink-soft">Shipping</span><span className="font-medium text-ink">PKR {money(SHIPPING_FEE)}</span></div>
+              <div className="flex justify-between rounded-xl bg-amber-50 px-3 py-2 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                <span className="font-semibold">Advance (50%)</span><span className="font-bold">PKR {advanceAmount}</span>
+              </div>
+              <div className="flex justify-between text-ink-soft"><span>Remaining on Delivery</span><span className="font-semibold text-ink">PKR {remainingAmount}</span></div>
+              <div className="h-px bg-line" />
+              <div className="flex items-baseline justify-between">
+                <span className="text-base font-bold text-ink">Total</span>
+                <span className="font-serif text-2xl font-bold text-primary-600 dark:text-primary-400">PKR {money(orderTotal)}</span>
+              </div>
             </div>
-            <p className="text-xs text-gray-400 text-center pt-2">
-              Send PKR {advanceAmount} (50%) advance & upload receipt. Remaining PKR {remainingAmount} on delivery.
-            </p>
+
+            <div className="space-y-2 rounded-2xl bg-surface-2 p-4 text-[11px] leading-relaxed text-ink-soft">
+              <p className="flex items-start gap-2"><HiOutlineTruck size={15} className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-300" /> Flat PKR 300 shipping across Pakistan.</p>
+              <p className="flex items-start gap-2"><HiOutlineShieldCheck size={15} className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-300" /> Send PKR {advanceAmount} advance & upload receipt. Pay PKR {remainingAmount} on delivery.</p>
+              <p className="flex items-start gap-2"><HiOutlineChatAlt2 size={15} className="mt-0.5 shrink-0 text-primary-600 dark:text-primary-300" /> Need help? WhatsApp +92 341 6275384.</p>
+            </div>
           </div>
-        </motion.div>
+        </motion.aside>
       </div>
     </div>
   )

@@ -3,7 +3,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
+import { HiOutlineUser, HiOutlineLockClosed, HiOutlineArrowRight, HiOutlineSparkles } from 'react-icons/hi'
 import { login } from '../store/authSlice'
+import Logo from '../components/ui/Logo'
 import PasswordToggle from '../components/ui/PasswordToggle'
 import { validateEmail } from '../utils/emailValidation'
 
@@ -53,51 +55,81 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-20">
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md bg-white rounded-2xl p-8 border">
-        <h1 className="font-serif text-2xl font-semibold text-center mb-6">Sign In</h1>
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+    <div className="relative flex min-h-[80vh] items-center justify-center overflow-hidden px-4 py-14">
+      <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-primary-300/30 blur-3xl dark:bg-primary-900/25" aria-hidden="true" />
+      <div className="pointer-events-none absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-luxury-gold/20 blur-3xl" aria-hidden="true" />
+
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45 }}
+        className="relative w-full max-w-md rounded-[2rem] border border-line bg-surface p-8 shadow-card sm:p-9"
+      >
+        <div className="text-center">
+          <Logo size="md" />
+          <h1 className="mt-6 font-serif text-3xl font-semibold text-ink">Welcome Back</h1>
+          <p className="mt-1.5 text-sm text-ink-soft">Sign in to your account to continue</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-7 space-y-4" noValidate>
           <div>
-            <label htmlFor="login-username" className="text-sm font-medium">Username or Email</label>
-            <input
-              id="login-username"
-              type="text"
-              name="username"
-              value={form.username}
-              onChange={(e) => { setForm({ ...form, username: e.target.value }); if (formError) setFormError('') }}
-              placeholder="Username or email"
-              autoComplete="username"
-              aria-invalid={!!formError}
-              aria-describedby={formError ? 'login-error' : undefined}
-              className="w-full mt-1 px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none"
-              required
-            />
+            <label className="label" htmlFor="login-username">Username or Email</label>
+            <div className="relative">
+              <HiOutlineUser size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-faint" />
+              <input
+                id="login-username"
+                type="text"
+                name="username"
+                value={form.username}
+                onChange={(e) => { setForm({ ...form, username: e.target.value }); if (formError) setFormError('') }}
+                placeholder="Username or email"
+                autoComplete="username"
+                className="input !pl-11"
+                aria-invalid={!!formError}
+                aria-describedby={formError ? 'login-error' : undefined}
+                required
+              />
+            </div>
           </div>
           <div>
-            <label htmlFor="login-password" className="text-sm font-medium">Password</label>
-            <div className="relative mt-1">
+            <label className="label" htmlFor="login-password">Password</label>
+            <div className="relative">
+              <HiOutlineLockClosed size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-faint" />
               <input
                 id="login-password"
                 type={showPassword ? 'text' : 'password'}
                 name="password"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
+                placeholder="••••••••"
                 autoComplete="current-password"
-                className="w-full pl-4 pr-12 py-2.5 border rounded-lg focus:ring-2 focus:ring-primary-500 outline-none"
+                className="input !pl-11 !pr-12"
                 required
               />
               <PasswordToggle visible={showPassword} onToggle={() => setShowPassword((prev) => !prev)} />
             </div>
           </div>
+
           {formError && (
-            <p id="login-error" role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium leading-relaxed text-rose-700">
+            <p id="login-error" role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium leading-relaxed text-rose-700 dark:border-rose-700/30 dark:bg-rose-500/10 dark:text-rose-300">
               {formError}
             </p>
           )}
-          <button type="submit" disabled={loading} className="btn-primary w-full disabled:opacity-60">{loading ? 'Signing in...' : 'Sign In'}</button>
+
+          <button type="submit" disabled={loading} className="btn-primary group w-full !py-3.5 disabled:opacity-60">
+            {loading ? 'Signing in…' : 'Sign In'} {!loading && <HiOutlineArrowRight size={17} className="transition-transform group-hover:translate-x-1" />}
+          </button>
         </form>
-        <p className="text-sm text-center text-gray-500 mt-6">Don't have an account? <Link to="/register" className="text-primary-600 hover:underline">Register</Link></p>
+
+        <div className="mt-6 flex items-center gap-2 rounded-2xl border border-line bg-surface-2 px-4 py-3">
+          <HiOutlineSparkles size={16} className="shrink-0 text-luxury-gold" />
+          <p className="text-[11px] leading-snug text-ink-soft">New here? You can also check out as a guest — no account needed.</p>
+        </div>
+
+        <p className="mt-6 text-center text-sm text-ink-soft">
+          Don’t have an account?{' '}
+          <Link to="/register" className="font-bold text-primary-600 hover:underline dark:text-primary-400">Create one</Link>
+        </p>
       </motion.div>
     </div>
   )

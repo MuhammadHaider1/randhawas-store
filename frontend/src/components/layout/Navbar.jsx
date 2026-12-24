@@ -1,154 +1,293 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useSelector, useDispatch } from 'react-redux'
 import {
-  HiMenu, HiX, HiShoppingBag, HiUser, HiSearch,
-  HiMoon, HiSun, HiLogout, HiCog, HiChevronDown,
+  HiOutlineMenuAlt3, HiOutlineX, HiOutlineShoppingBag, HiOutlineUser, HiOutlineSearch,
+  HiOutlineHeart, HiOutlineLogout, HiOutlineCog, HiOutlineChevronDown, HiOutlineChevronRight,
+  HiOutlineShieldCheck, HiOutlineSparkles, HiOutlineTruck, HiOutlineChatAlt2,
 } from 'react-icons/hi'
 import { logout } from '../../store/authSlice'
-import { useTheme } from '../../context/ThemeContext'
+import { ThemePanel } from '../ui/ThemeSwitcher'
+import Logo from '../ui/Logo'
+
+const openChat = () => window.dispatchEvent(new CustomEvent('hrs:open-chat'))
 
 const links = [
   { to: '/', label: 'Home' },
   { to: '/shop', label: 'Shop' },
 ]
 
-export default function Navbar({ onCartOpen }) {
+const isLinkActive = (link, pathname, search) => {
+  if (link.to === '/') return pathname === '/'
+  if (link.to === '/shop') return pathname === '/shop' || pathname.startsWith('/shop/') && !search.includes('is_featured=true')
+  return false
+}
+
+export default function Navbar({ onCartOpen, onSearchOpen }) {
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [searchOpen, setSearchOpen] = useState(false)
   const [dropdownOpen, setDropdownOpen] = useState(false)
-  const [catDropdownOpen, setCatDropdownOpen] = useState(false)
+  const [megaOpen, setMegaOpen] = useState(false)
+  const [openParent, setOpenParent] = useState(null)
   const dropdownRef = useRef(null)
-  const catDropdownRef = useRef(null)
+  const megaRef = useRef(null)
+  const closeTimer = useRef(null)
+
   const { itemCount } = useSelector((s) => s.cart)
   const { user } = useSelector((s) => s.auth)
   const { categories } = useSelector((s) => s.products)
+  const wishlistCount = useSelector((s) => s.wishlist.items.length)
+
   const dispatch = useDispatch()
   const location = useLocation()
   const navigate = useNavigate()
-  const { dark, toggle: toggleTheme } = useTheme()
+  const catList = Array.isArray(categories) ? categories : []
+
+  useEffect(() => {
+    setMobileOpen(false)
+    setMegaOpen(false)
+    setDropdownOpen(false)
+  }, [location.pathname, location.search])
 
   useEffect(() => {
     const handleClick = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) setDropdownOpen(false)
-      if (catDropdownRef.current && !catDropdownRef.current.contains(e.target)) setCatDropdownOpen(false)
+      if (megaRef.current && !megaRef.current.contains(e.target)) setMegaOpen(false)
+    }
+    const handleKey = (e) => {
+      if (e.key === 'Escape') { setMegaOpen(false); setDropdownOpen(false); setMobileOpen(false) }
     }
     document.addEventListener('mousedown', handleClick)
-    return () => document.removeEventListener('mousedown', handleClick)
+    document.addEventListener('keydown', handleKey)
+    return () => {
+      document.removeEventListener('mousedown', handleClick)
+      document.removeEventListener('keydown', handleKey)
+    }
   }, [])
+
+  useEffect(() => {
+    document.body.style.overflow = mobileOpen ? 'hidden' : ''
+    return () => { document.body.style.overflow = '' }
+  }, [mobileOpen])
 
   const displayName = user?.first_name || user?.username || 'User'
 
+  const openMega = useCallback(() => {
+    clearTimeout(closeTimer.current)
+    setMegaOpen(true)
+  }, [])
+  const scheduleCloseMega = useCallback(() => {
+    closeTimer.current = setTimeout(() => setMegaOpen(false), 160)
+  }, [])
+
+  const handleLogout = () => {
+    dispatch(logout())
+    setDropdownOpen(false)
+    setMobileOpen(false)
+    navigate('/')
+  }
+
+  const handleChat = () => {
+    setMobileOpen(false)
+    openChat()
+  }
+
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border-b border-gray-100 dark:border-gray-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 md:h-20">
-          <button className="md:hidden p-2" onClick={() => setMobileOpen(!mobileOpen)}>
-            {mobileOpen ? <HiX size={24} /> : <HiMenu size={24} />}
-          </button>
+    <nav className="relative z-50 border-b border-line bg-canvas/85 backdrop-blur-md transition-colors duration-300">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex h-[72px] items-center justify-between gap-3 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+          {/* Left: mobile menu + logo */}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              className="btn-icon -ml-2 lg:hidden"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open menu"
+            >
+              <HiOutlineMenuAlt3 size={24} />
+            </button>
+            <Logo size="md" className="transition-opacity duration-300 hover:opacity-85" />
+          </div>
 
-          <Link to="/" className="font-serif text-xl md:text-2xl font-bold tracking-wide text-luxury-charcoal dark:text-white">
-<span className="text-primary-600">HR,</span>S HUB
-          </Link>
-
-          <div className="hidden md:flex items-center gap-6">
+          {/* Center: desktop navigation */}
+          <div className="hidden items-center gap-9 lg:flex">
             {links.map((l) => (
-              <Link key={l.to} to={l.to}
-                className={`text-sm uppercase tracking-widest font-medium transition-colors hover:text-primary-600 ${
-                  location.pathname === l.to ? 'text-primary-600' : 'text-luxury-charcoal dark:text-gray-300'
-                }`}>
+              <Link
+                key={l.to}
+                to={l.to}
+                className={`nav-link ${isLinkActive(l, location.pathname, location.search) ? 'is-active' : ''}`}
+              >
                 {l.label}
               </Link>
             ))}
-            <div className="relative" ref={catDropdownRef}>
-              <button onClick={() => setCatDropdownOpen(!catDropdownOpen)}
-                className="flex items-center gap-1 text-sm uppercase tracking-widest font-medium text-luxury-charcoal dark:text-gray-300 hover:text-primary-600 transition-colors">
-                Categories <HiChevronDown size={14} className={`transition-transform ${catDropdownOpen ? 'rotate-180' : ''}`} />
+
+            {/* Categories mega menu */}
+            <div
+              className="relative"
+              ref={megaRef}
+              onMouseEnter={openMega}
+              onMouseLeave={scheduleCloseMega}
+            >
+              <button
+                type="button"
+                onClick={() => setMegaOpen((o) => !o)}
+                className={`nav-link ${megaOpen ? 'is-active' : ''}`}
+                aria-expanded={megaOpen}
+                aria-haspopup="true"
+              >
+                Categories
+                <HiOutlineChevronDown size={13} className={`transition-transform duration-300 ${megaOpen ? 'rotate-180' : ''}`} />
               </button>
-              <AnimatePresence>
-                {catDropdownOpen && (
-                  <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-                    className="absolute left-0 mt-3 w-56 bg-white dark:bg-gray-800 rounded-xl shadow-lg border dark:border-gray-700 py-2 max-h-96 overflow-y-auto">
-                    {categories.map((cat) => (
-                      <div key={cat.id}>
-                        <Link to={`/shop?category__parent=${cat.id}`} onClick={() => setCatDropdownOpen(false)}
-                          className="flex items-center justify-between px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
-                          {cat.name}
-                          {cat.children?.length > 0 && <HiChevronDown size={12} className="opacity-40" />}
-                        </Link>
-                        {cat.children?.length > 0 && (
-                          <div className="bg-gray-50 dark:bg-gray-700/50 rounded mx-2 mb-1 overflow-hidden">
-                            {cat.children.map((child) => (
-                              <Link key={child.id} to={`/shop?category=${child.id}`} onClick={() => setCatDropdownOpen(false)}
-                                className="block px-6 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors">
-                                {child.name}
-                              </Link>
-                            ))}
+
+              <div className="absolute left-1/2 top-full z-50 w-[min(940px,calc(100vw-3rem))] -translate-x-1/2 pt-4">
+                <AnimatePresence>
+                  {megaOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 8 }}
+                      transition={{ duration: 0.2, ease: 'easeOut' }}
+                    >
+                      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
+                      <div className="grid grid-cols-2 gap-x-8 gap-y-6 p-7 xl:grid-cols-4">
+                        {catList.slice(0, 8).map((cat) => (
+                          <div key={cat.id}>
+                            <Link
+                              to={`/shop?category__parent=${cat.id}`}
+                              className="group flex items-center justify-between gap-2 text-[13px] font-bold uppercase tracking-[0.08em] text-ink transition-colors hover:text-primary-600"
+                            >
+                              <span>{cat.name}</span>
+                              <span className="rounded-full bg-bg-alt px-2 py-0.5 text-[10px] font-semibold text-ink-faint">
+                                {cat.product_count}
+                              </span>
+                            </Link>
+                            {cat.children?.length > 0 && (
+                              <ul className="mt-2.5 space-y-1.5">
+                                {cat.children.slice(0, 4).map((child) => (
+                                  <li key={child.id}>
+                                    <Link
+                                      to={`/shop?category=${child.id}`}
+                                      className="block truncate text-[13px] text-ink-soft transition-colors hover:text-primary-600"
+                                    >
+                                      {child.name}
+                                    </Link>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        ))}
+                        {catList.length === 0 && (
+                          <div className="col-span-full flex items-center gap-3 text-sm text-ink-faint">
+                            <span className="skeleton h-4 w-32" /> Loading categories…
                           </div>
                         )}
                       </div>
-                    ))}
-                    <div className="border-t dark:border-gray-700 mt-1 pt-1">
-                      <Link to="/shop" onClick={() => setCatDropdownOpen(false)}
-                        className="block px-4 py-2.5 text-sm text-primary-600 font-medium hover:bg-gray-50 dark:hover:bg-gray-700">View All</Link>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface-2 px-7 py-4">
+                        <div className="flex flex-wrap gap-2">
+                          <Link to="/shop" className="chip hover:border-primary-300 hover:text-primary-600">
+                            <HiOutlineSparkles size={13} className="text-luxury-gold" /> All Products
+                          </Link>
+                          <Link to="/shop?is_featured=true" className="chip hover:border-primary-300 hover:text-primary-600">
+                            Featured Edit
+                          </Link>
+                          <Link to="/shop?is_coming_soon=true" className="chip hover:border-primary-300 hover:text-primary-600">
+                            Coming Soon
+                          </Link>
+                        </div>
+                        <Link to="/shop" className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-primary-600 transition-all hover:gap-2.5">
+                          Explore the collection <HiOutlineChevronRight size={14} />
+                        </Link>
+                      </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button onClick={() => setSearchOpen(!searchOpen)} className="p-2 hover:text-primary-600 transition-colors dark:text-gray-300">
-              <HiSearch size={20} />
+          {/* Right: actions */}
+          <div className="flex items-center gap-0.5 justify-self-end sm:gap-1">
+            <button type="button" onClick={onSearchOpen} className="btn-icon" aria-label="Search products">
+              <HiOutlineSearch size={21} />
             </button>
 
-            <button onClick={toggleTheme} className="p-2 hover:text-primary-600 transition-colors dark:text-gray-300">
-              {dark ? <HiSun size={20} /> : <HiMoon size={20} />}
+            <Link to="/wishlist" className="btn-icon hidden sm:inline-flex" aria-label={`Wishlist (${wishlistCount})`}>
+              <HiOutlineHeart size={21} />
+              {wishlistCount > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary-600 px-1 text-[10px] font-bold text-white">
+                  {wishlistCount > 9 ? '9+' : wishlistCount}
+                </span>
+              )}
+            </Link>
+
+            <button type="button" onClick={openChat} className="btn-icon" aria-label="Chat with Aria, styling help">
+              <HiOutlineChatAlt2 size={21} />
             </button>
 
             {user ? (
-              <div className="relative" ref={dropdownRef}>
-                <button onClick={() => setDropdownOpen(!dropdownOpen)}
-                  className="flex items-center gap-2 p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-                  <div className="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900 flex items-center justify-center">
-                    <HiUser size={18} className="text-primary-600" />
-                  </div>
-                  <span className="hidden md:block text-sm font-medium text-luxury-charcoal dark:text-gray-200 max-w-[100px] truncate">
-                    {displayName}
-                  </span>
+              <div className="relative hidden sm:block" ref={dropdownRef}>
+                <button
+                  type="button"
+                  onClick={() => setDropdownOpen((o) => !o)}
+                  className="btn-icon"
+                  aria-label="Account menu"
+                  aria-expanded={dropdownOpen}
+                >
+                  <HiOutlineUser size={21} />
                 </button>
                 <AnimatePresence>
                   {dropdownOpen && (
-                    <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-                      className="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-xl shadow-lg border dark:border-gray-700 py-2">
-                      <div className="px-4 py-2 border-b dark:border-gray-700">
-                        <p className="text-sm font-medium text-luxury-charcoal dark:text-white truncate">{displayName}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{user?.email}</p>
+                    <motion.div
+                      initial={{ opacity: 0, y: -8, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -8, scale: 0.97 }}
+                      transition={{ duration: 0.16 }}
+                      className="absolute right-0 z-50 mt-3 w-56 origin-top-right overflow-hidden rounded-2xl border border-line bg-surface py-2 shadow-card"
+                    >
+                      <div className="border-b border-line px-4 py-3">
+                        <p className="truncate text-sm font-semibold text-ink">{displayName}</p>
+                        <p className="truncate text-xs text-ink-faint">{user?.email}</p>
                       </div>
-                      <Link to="/profile" onClick={() => setDropdownOpen(false)}
-                        className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
-                        <HiCog size={16} /> Profile Settings
+                      <Link to="/profile" className="flex items-center gap-3 px-4 py-2.5 text-sm text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink">
+                        <HiOutlineCog size={17} /> Profile Settings
                       </Link>
-                      <button onClick={() => { dispatch(logout()); setDropdownOpen(false); navigate('/') }}
-                        className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-gray-50 dark:hover:bg-gray-700">
-                        <HiLogout size={16} /> Logout
+                      <Link to="/wishlist" className="flex items-center gap-3 px-4 py-2.5 text-sm text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink">
+                        <HiOutlineHeart size={17} /> My Wishlist
+                      </Link>
+                      {user?.is_admin_user && (
+                        <Link to="/admin" className="flex items-center gap-3 px-4 py-2.5 text-sm text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink">
+                          <HiOutlineShieldCheck size={17} /> Admin Dashboard
+                        </Link>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-950/30"
+                      >
+                        <HiOutlineLogout size={17} /> Logout
                       </button>
                     </motion.div>
                   )}
                 </AnimatePresence>
               </div>
             ) : (
-              <Link to="/login" className="hidden md:flex p-2 hover:text-primary-600 dark:text-gray-300">
-                <HiUser size={20} />
+              <Link to="/login" className="btn-icon hidden sm:inline-flex" aria-label="Account — sign in" title="Sign in">
+                <HiOutlineUser size={21} />
               </Link>
             )}
 
-            <button onClick={onCartOpen} className="relative p-2 hover:text-primary-600 dark:text-gray-300">
-              <HiShoppingBag size={20} />
+            <button
+              type="button"
+              onClick={onCartOpen}
+              className="btn-icon"
+              aria-label={`Open cart (${itemCount} items)`}
+            >
+              <HiOutlineShoppingBag size={21} />
               {itemCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-primary-600 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-medium">
+                <span className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary-600 px-1 text-[10px] font-bold text-white">
                   {itemCount > 9 ? '9+' : itemCount}
                 </span>
               )}
@@ -157,52 +296,161 @@ export default function Navbar({ onCartOpen }) {
         </div>
       </div>
 
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
-            className="md:hidden border-t bg-white dark:bg-gray-900 dark:border-gray-800 overflow-hidden">
-            <div className="px-4 py-4 space-y-3">
-              {links.map((l) => (
-                <Link key={l.to} to={l.to} onClick={() => setMobileOpen(false)}
-                  className={`block text-sm uppercase tracking-widest ${location.pathname === l.to ? 'text-primary-600' : 'text-luxury-charcoal dark:text-gray-300'}`}>
-                  {l.label}
-                </Link>
-              ))}
-              <p className="text-xs uppercase tracking-widest text-gray-400 pt-2">Categories</p>
-              {categories.map((cat) => (
-                <div key={cat.id}>
-                  <Link to={`/shop?category__parent=${cat.id}`} onClick={() => setMobileOpen(false)}
-                    className="block text-sm font-medium text-luxury-charcoal dark:text-gray-300">{cat.name}</Link>
-                  {cat.children?.map((child) => (
-                    <Link key={child.id} to={`/shop?category=${child.id}`} onClick={() => setMobileOpen(false)}
-                      className="block text-sm text-gray-500 dark:text-gray-400 pl-4 ml-2 border-l border-gray-200 dark:border-gray-700">{child.name}</Link>
-                  ))}
+      {/* Mobile drawer — portalled so the navbar's backdrop-filter doesn't trap fixed positioning */}
+      {createPortal(
+        <AnimatePresence>
+          {mobileOpen && (
+            <>
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setMobileOpen(false)}
+                className="fixed inset-0 z-[90] bg-black/45 backdrop-blur-sm lg:hidden"
+              />
+              <motion.aside
+                initial={{ x: '-100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '-100%' }}
+                transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+                className="fixed inset-y-0 left-0 z-[95] flex w-[86%] max-w-sm flex-col overflow-y-auto bg-canvas shadow-card lg:hidden"
+                aria-label="Mobile navigation"
+              >
+                <div className="flex items-center justify-between border-b border-line px-5 py-4">
+                  <Logo to="/" size="sm" onClick={() => setMobileOpen(false)} />
+                  <button type="button" className="btn-icon" onClick={() => setMobileOpen(false)} aria-label="Close menu">
+                    <HiOutlineX size={22} />
+                  </button>
                 </div>
-              ))}
-              {user ? (
-                <>
-                  <Link to="/profile" onClick={() => setMobileOpen(false)}
-                    className="block text-sm text-luxury-charcoal dark:text-gray-300">Profile</Link>
-                  <button onClick={() => { dispatch(logout()); setMobileOpen(false); navigate('/') }}
-                    className="block text-sm text-red-500">Logout</button>
-                </>
-              ) : (
-                <Link to="/login" onClick={() => setMobileOpen(false)} className="block text-sm text-gray-500">Sign In</Link>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
-      <AnimatePresence>
-        {searchOpen && (
-          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
-            className="border-t bg-white dark:bg-gray-900 dark:border-gray-800 px-4 py-3">
-            <input type="text" placeholder="Search products..." autoFocus onBlur={() => setSearchOpen(false)}
-              className="w-full px-4 py-2 rounded-full bg-gray-100 dark:bg-gray-800 border-0 focus:ring-2 focus:ring-primary-500 outline-none text-sm dark:text-white" />
-          </motion.div>
-        )}
-      </AnimatePresence>
+                <div className="flex-1 space-y-6 px-5 py-5">
+                  <nav className="space-y-1">
+                    {[...links, { to: '/wishlist', label: 'Wishlist' }, { to: '/order-tracking', label: 'Track Order' }].map((l) => {
+                      const active = l.to === '/' ? location.pathname === '/' : location.pathname === l.to
+                      return (
+                        <Link
+                          key={l.to}
+                          to={l.to}
+                          onClick={() => setMobileOpen(false)}
+                          className={`flex items-center justify-between rounded-xl px-4 py-3 text-[12px] font-semibold uppercase tracking-[0.16em] transition-colors ${
+                            active ? 'bg-primary-600 text-white' : 'text-ink hover:bg-surface-2'
+                          }`}
+                        >
+                          {l.label}
+                          <HiOutlineChevronRight size={15} className="opacity-50" />
+                        </Link>
+                      )
+                    })}
+                  </nav>
+
+                  <div>
+                    <p className="label">Categories</p>
+                    <div className="space-y-1.5">
+                      {catList.slice(0, 8).map((cat) => {
+                        const expanded = openParent === cat.id
+                        return (
+                          <div key={cat.id} className="overflow-hidden rounded-xl border border-line bg-surface">
+                            <div className="flex items-center">
+                              <Link
+                                to={`/shop?category__parent=${cat.id}`}
+                                onClick={() => setMobileOpen(false)}
+                                className="flex-1 px-4 py-2.5 text-sm font-medium text-ink"
+                              >
+                                {cat.name}
+                                <span className="ml-2 text-xs text-ink-faint">{cat.product_count}</span>
+                              </Link>
+                              {cat.children?.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setOpenParent(expanded ? null : cat.id)}
+                                  className="px-3 py-2.5 text-ink-faint"
+                                  aria-label={`Toggle ${cat.name} subcategories`}
+                                >
+                                  <HiOutlineChevronDown size={16} className={`transition-transform ${expanded ? 'rotate-180' : ''}`} />
+                                </button>
+                              )}
+                            </div>
+                            <AnimatePresence initial={false}>
+                              {expanded && (
+                                <motion.div
+                                  initial={{ height: 0, opacity: 0 }}
+                                  animate={{ height: 'auto', opacity: 1 }}
+                                  exit={{ height: 0, opacity: 0 }}
+                                  className="overflow-hidden border-t border-line bg-surface-2"
+                                >
+                                  {cat.children.map((child) => (
+                                    <Link
+                                      key={child.id}
+                                      to={`/shop?category=${child.id}`}
+                                      onClick={() => setMobileOpen(false)}
+                                      className="block px-6 py-2 text-[13px] text-ink-soft hover:text-primary-600"
+                                    >
+                                      {child.name}
+                                    </Link>
+                                  ))}
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl border border-line bg-surface p-4">
+                    <ThemePanel />
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <button
+                      type="button"
+                      onClick={handleChat}
+                      className="flex w-full items-center justify-between rounded-xl bg-primary-600 px-4 py-3 text-sm font-semibold text-white"
+                    >
+                      <span className="flex items-center gap-2"><HiOutlineSparkles size={16} className="text-luxury-gold" /> Style help with Aria</span>
+                      <HiOutlineChevronRight size={15} />
+                    </button>
+                    <a
+                      href="https://wa.me/923416275384"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex w-full items-center justify-between rounded-xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink"
+                    >
+                      <span className="flex items-center gap-2"><HiOutlineChatAlt2 size={16} className="text-primary-600" /> WhatsApp us</span>
+                      <span className="text-xs font-medium text-ink-faint">+92 341 6275384</span>
+                    </a>
+                    <div className="flex items-center justify-between rounded-xl bg-bg-alt px-4 py-3 text-xs text-ink-soft">
+                      <span className="flex items-center gap-2"><HiOutlineTruck size={16} className="text-primary-600" /> Flat PKR 300 delivery</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="border-t border-line p-5">
+                  {user ? (
+                    <div className="space-y-2">
+                      <Link to="/profile" onClick={() => setMobileOpen(false)} className="btn-outline w-full">
+                        <HiOutlineUser size={18} /> {displayName}
+                      </Link>
+                      <Link to="/wishlist" onClick={() => setMobileOpen(false)} className="btn-soft w-full">
+                        <HiOutlineHeart size={17} /> My Wishlist ({wishlistCount})
+                      </Link>
+                      <button type="button" onClick={handleLogout} className="w-full rounded-full py-2.5 text-sm font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30">
+                        Logout
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2">
+                      <Link to="/login" onClick={() => setMobileOpen(false)} className="btn-primary !px-4">Sign In</Link>
+                      <Link to="/register" onClick={() => setMobileOpen(false)} className="btn-outline !px-4">Register</Link>
+                    </div>
+                  )}
+                </div>
+              </motion.aside>
+            </>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
     </nav>
   )
 }
