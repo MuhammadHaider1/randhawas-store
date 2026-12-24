@@ -68,7 +68,7 @@ export default function ProductCard({ product, index = 0 }) {
                 <HiOutlineClock size={11} /> Coming Soon
               </span>
             ) : soldOut ? (
-              <span className="rounded-full bg-ink/80 px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.1em] text-base backdrop-blur">
+              <span className="rounded-full bg-[#FAF7F2]/95 px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.1em] text-ink shadow-soft backdrop-blur">
                 Sold Out
               </span>
             ) : (

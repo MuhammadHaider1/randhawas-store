@@ -573,7 +573,7 @@ export default function ProductDetail() {
                             onClick={() => setSelectedSize(size)}
                             className={`min-w-[3.4rem] rounded-xl border px-4 py-2.5 text-sm font-semibold transition-all duration-200 ${
                               active
-                                ? 'border-ink bg-ink text-base shadow-soft'
+                                ? 'border-ink bg-ink text-[#FAF7F2] shadow-soft'
                                 : 'border-line bg-surface text-ink-soft hover:border-ink/50 hover:text-ink'
                             }`}
                             aria-pressed={active}
