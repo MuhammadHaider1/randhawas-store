@@ -1,6 +1,7 @@
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, filters, permissions
 from rest_framework.parsers import MultiPartParser, FormParser
+from django.db.models import Q
 from django_filters.rest_framework import DjangoFilterBackend
 from .models import Category, Product, Review
 from .serializers import (
@@ -18,7 +19,6 @@ class ProductListView(generics.ListAPIView):
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = {
         'category': ['exact'],
-        'category__parent': ['exact'],
         'heel_type': ['exact'],
         'heel_height': ['exact'],
         'is_featured': ['exact'],
@@ -29,6 +29,32 @@ class ProductListView(generics.ListAPIView):
     search_fields = ['name', 'description', 'short_description']
     ordering_fields = ['price', '-created_at', 'name']
     ordering = ['-created_at']
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        parent = self.request.query_params.get('category__parent')
+        if parent:
+            try:
+                root_id = int(parent)
+            except (TypeError, ValueError):
+                return qs.none()
+            if root_id <= 0:
+                return qs.none()
+            # A parent category link should include products assigned directly
+            # to the parent as well as products in any nested subcategory.
+            ids = {root_id}
+            frontier = {root_id}
+            while frontier:
+                child_ids = set(
+                    Category.objects.filter(parent_id__in=frontier).values_list('id', flat=True)
+                )
+                new_ids = child_ids - ids
+                if not new_ids:
+                    break
+                ids |= new_ids
+                frontier = new_ids
+            qs = qs.filter(Q(category_id__in=ids) | Q(category__parent_id__in=ids))
+        return qs
 
 class FeaturedProductListView(generics.ListAPIView):
     queryset = Product.objects.filter(is_active=True, is_featured=True).select_related('category').prefetch_related('images').order_by('-created_at')
