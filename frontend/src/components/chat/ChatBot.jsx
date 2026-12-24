@@ -4,10 +4,11 @@ import { useDispatch } from 'react-redux'
 import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
 import {
-  HiOutlineX, HiOutlinePaperAirplane, HiOutlineSparkles,
+  HiOutlineX, HiOutlinePaperAirplane,
   HiOutlineRefresh, HiOutlineShoppingBag, HiOutlineArrowRight, HiOutlineLightningBolt,
 } from 'react-icons/hi'
 import { respondToMessage } from '../../utils/chatEngine'
+import PandaMascot from '../ui/PandaMascot'
 import { addToCart } from '../../store/cartSlice'
 
 const WELCOME = {
@@ -163,7 +164,7 @@ export default function ChatBot() {
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="group relative grid h-14 w-14 place-items-center rounded-full bg-primary-600 text-luxury-gold shadow-glow ring-1 ring-white/20 transition-all duration-300 hover:scale-105 hover:bg-primary-700 active:scale-95"
+          className="group relative grid h-16 w-16 place-items-center rounded-full border border-luxury-gold/35 bg-gradient-to-br from-[#FFFDF9] via-[#F7EFE5] to-[#E7D8C4] shadow-card ring-2 ring-white/80 transition-all duration-300 hover:-translate-y-1 hover:scale-105 hover:shadow-glow active:scale-95"
           aria-label={open ? 'Close chat assistant' : 'Open styling help — chat with Aria'}
           aria-expanded={open}
         >
@@ -172,14 +173,16 @@ export default function ChatBot() {
             className="pointer-events-none absolute right-full top-1/2 mr-3 hidden -translate-y-1/2 translate-x-1 whitespace-nowrap rounded-full bg-[#1C1917] px-3.5 py-1.5 text-[11px] font-semibold tracking-wide text-[#FAF7F2] opacity-0 shadow-card transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100 sm:block"
             aria-hidden="true"
           >
-            Styling Help
+            {open ? 'Close chat' : 'Chat with Aria'}
           </span>
-          {!open && (
-            <span className="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full border-2 border-primary-600 bg-emerald-400" aria-hidden="true" />
+          <PandaMascot className="h-[54px] w-[54px] transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105" />
+          {open ? (
+            <span className="absolute -right-0.5 -top-0.5 grid h-5 w-5 place-items-center rounded-full border-2 border-white bg-primary-600 text-white shadow-soft" aria-hidden="true">
+              <HiOutlineX size={11} strokeWidth={2.6} />
+            </span>
+          ) : (
+            <span className="absolute bottom-1 right-1 h-3 w-3 rounded-full border-2 border-white bg-emerald-400 shadow-sm" aria-hidden="true" />
           )}
-          {open
-            ? <HiOutlineX size={24} className="text-white" />
-            : <HiOutlineSparkles size={23} className="transition-transform duration-300 group-hover:rotate-12" />}
         </button>
       </div>
 
@@ -200,8 +203,8 @@ export default function ChatBot() {
               <div className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
               <div className="pointer-events-none absolute -bottom-12 left-10 h-24 w-24 rounded-full bg-luxury-gold/25 blur-2xl" />
               <div className="relative flex items-center gap-3">
-                <div className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/15 font-serif text-xl font-bold ring-2 ring-white/25 backdrop-blur">
-                  A
+                <div className="relative grid h-11 w-11 shrink-0 place-items-center overflow-visible rounded-full bg-gradient-to-br from-[#FFFDF9] to-[#EADCC8] shadow-soft ring-2 ring-white/50">
+                  <PandaMascot className="h-10 w-10" />
                   <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-primary-600 bg-emerald-400" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -244,8 +247,8 @@ export default function ChatBot() {
                     className={`flex items-end gap-2 ${isBot ? 'justify-start' : 'justify-end'}`}
                   >
                     {isBot && (
-                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary-500 to-primary-800 text-[11px] font-bold text-white shadow-soft">
-                        A
+                      <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-[#FFFDF9] to-[#EADCC8] shadow-soft ring-1 ring-white/70" aria-hidden="true">
+                        <PandaMascot className="h-8 w-8" />
                       </span>
                     )}
                     <div className={`min-w-0 max-w-[84%] ${isBot ? '' : 'max-w-[80%]'}`}>
@@ -311,7 +314,9 @@ export default function ChatBot() {
 
               {typing && (
                 <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex items-end gap-2">
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary-500 to-primary-800 text-[11px] font-bold text-white">A</span>
+                  <span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-[#FFFDF9] to-[#EADCC8] shadow-soft ring-1 ring-white/70" aria-hidden="true">
+                    <PandaMascot className="h-8 w-8" />
+                  </span>
                   <div className="flex items-center gap-1 rounded-2xl rounded-bl-md border border-line bg-surface px-4 py-3 shadow-soft">
                     {[0, 1, 2].map((i) => (
                       <span
