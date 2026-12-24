@@ -28,7 +28,7 @@ class ProductListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = [
-            'id', 'name', 'slug', 'category_name', 'price', 'discount_percent',
+            'id', 'name', 'slug', 'sku', 'category_name', 'price', 'discount_percent',
             'discount_price', 'has_discount', 'primary_image', 'heel_type',
             'heel_height', 'is_in_stock', 'is_featured', 'is_coming_soon', 'sold_count', 'created_at'
         ]
@@ -59,7 +59,7 @@ class ProductDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = [
-            'id', 'name', 'slug', 'category', 'category_name',
+            'id', 'name', 'slug', 'sku', 'category', 'category_name',
             'description', 'short_description', 'price', 'discount_percent',
             'discount_price', 'has_discount', 'gender', 'heel_type',
             'heel_height', 'sizes', 'colors', 'attributes', 'stock_count', 'is_in_stock',

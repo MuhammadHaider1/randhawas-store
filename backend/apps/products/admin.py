@@ -50,9 +50,9 @@ class ProductAdminForm(forms.ModelForm):
 
 class ProductAdmin(admin.ModelAdmin):
     form = ProductAdminForm
-    list_display = ['name', 'category', 'price', 'is_in_stock', 'is_featured', 'is_active']
+    list_display = ['name', 'sku', 'category', 'price', 'is_in_stock', 'is_featured', 'is_active']
     list_filter = ['category', 'is_in_stock', 'is_featured', 'gender']
-    search_fields = ['name', 'slug']
+    search_fields = ['name', 'slug', 'sku']
     prepopulated_fields = {'slug': ('name',)}
     raw_id_fields = ['category']
 

@@ -16,28 +16,54 @@ class OrderCreateView(generics.CreateAPIView):
         user = self.request.user if self.request.user.is_authenticated else None
         payment_receipt = self.request.FILES.get('payment_receipt')
 
+        # Guest checkout never creates a hidden account. If the email already
+        # belongs to a registered customer, attach the order to that record so
+        # the admin dashboard shows the complete customer history. If not, the
+        # order is stored as a guest order and linked automatically if the
+        # customer registers later with the same email.
         if not user:
-            email = serializer.validated_data.get('customer_email', '')
+            email = (serializer.validated_data.get('customer_email') or '').strip().lower()
             if email:
-                email = email.strip().lower()
                 User = get_user_model()
-                user = User.objects.filter(email=email).first()
-                if not user:
-                    name = serializer.validated_data.get('customer_name', '') or 'Customer'
-                    phone = (serializer.validated_data.get('customer_phone', '') or '')[:20]
-                    import secrets, string
-                    password = ''.join(secrets.choice(string.ascii_letters + string.digits) for _ in range(12))
-                    user = User.objects.create_user(
-                        username=email.split('@')[0][:30] or 'user',
-                        email=email, password=password,
-                        first_name=name, phone=phone,
-                    )
+                user = User.objects.filter(email__iexact=email).first()
 
         order = serializer.save(user=user, payment_receipt=payment_receipt)
+
+        if user:
+            self._sync_customer_record(user, order)
 
         import threading
         request = self.request
         threading.Thread(target=self._send_notifications, args=(order, request), daemon=True).start()
+
+    def _sync_customer_record(self, user, order):
+        """Keep the customer's saved profile/address up to date after checkout."""
+        changed = []
+
+        name = (order.customer_name or '').strip()
+        if name and not user.first_name:
+            first, _, last = name.partition(' ')
+            user.first_name = first[:150]
+            changed.append('first_name')
+            if last and not user.last_name:
+                user.last_name = last[:150]
+                changed.append('last_name')
+
+        if order.customer_phone and not user.phone:
+            user.phone = order.customer_phone[:20]
+            changed.append('phone')
+        if order.customer_whatsapp and not user.whatsapp:
+            user.whatsapp = order.customer_whatsapp[:20]
+            changed.append('whatsapp')
+        if order.shipping_address and user.address != order.shipping_address:
+            user.address = order.shipping_address
+            changed.append('address')
+        if order.city and user.city != order.city:
+            user.city = order.city
+            changed.append('city')
+
+        if changed:
+            user.save(update_fields=changed)
 
     def _send_notifications(self, order, request):
         from django.db import close_old_connections

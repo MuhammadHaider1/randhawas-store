@@ -7,5 +7,6 @@ urlpatterns = [
     path('login/', views.LoginView.as_view(), name='auth-login'),
     path('me/', views.MeView.as_view(), name='auth-me'),
     path('profile/', views.ProfileView.as_view(), name='auth-profile'),
+    path('change-password/', views.ChangePasswordView.as_view(), name='auth-change-password'),
     path('refresh/', TokenRefreshView.as_view(), name='auth-refresh'),
 ]

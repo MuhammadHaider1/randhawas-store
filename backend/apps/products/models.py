@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models.functions import Lower
 from decimal import Decimal
 
 class Color(models.Model):
@@ -36,6 +37,7 @@ class Product(models.Model):
 
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=250, unique=True)
+    sku = models.CharField(max_length=64, blank=True, db_index=True, help_text='Stock keeping unit / internal code')
     category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, related_name='products')
     description = models.TextField(blank=True)
     short_description = models.CharField(max_length=300, blank=True)
@@ -69,14 +71,25 @@ class Product(models.Model):
             models.Index(fields=['is_active', 'is_featured']),
             models.Index(fields=['category', 'is_active']),
         ]
+        constraints = [
+            models.UniqueConstraint(
+                Lower('sku'),
+                condition=~models.Q(sku=''),
+                name='unique_product_sku_ci',
+            ),
+        ]
 
     def __str__(self):
         return self.name
 
     def save(self, *args, **kwargs):
+        if self.name:
+            self.name = self.name.strip()
+        if self.sku:
+            self.sku = self.sku.strip()
         if not self.slug and self.name:
             from django.utils.text import slugify
-            base = slugify(self.name)
+            base = slugify(self.name) or 'product'
             slug = base
             counter = 1
             while Product.objects.filter(slug=slug).exclude(pk=self.pk).exists():
@@ -84,6 +97,10 @@ class Product(models.Model):
                 counter += 1
             self.slug = slug
         super().save(*args, **kwargs)
+        # Give every product a stable, human-friendly SKU when none was given.
+        if not self.sku and self.pk:
+            self.sku = f'HR-{self.pk:05d}'
+            Product.objects.filter(pk=self.pk).update(sku=self.sku)
 
     @property
     def discount_price(self):

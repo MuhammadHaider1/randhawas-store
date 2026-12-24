@@ -1,5 +1,7 @@
-from rest_framework import serializers
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from rest_framework import serializers
 
 from .validators import FakeEmailError, validate_real_email
 
@@ -32,7 +34,9 @@ class RegisterSerializer(serializers.ModelSerializer):
     def validate_email(self, value):
         email = _clean_email(value)
         if User.objects.filter(email__iexact=email).exists():
-            raise serializers.ValidationError('An account with this email already exists.')
+            raise serializers.ValidationError(
+                'An account with this email already exists. Please sign in instead.'
+            )
         return email
 
     def create(self, validated_data):
@@ -61,7 +65,46 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'first_name', 'last_name', 'phone', 'whatsapp', 'is_admin_user']
+        fields = [
+            'id', 'username', 'email', 'first_name', 'last_name',
+            'phone', 'whatsapp', 'address', 'city', 'is_admin_user',
+        ]
+
+    def validate_username(self, value):
+        username = str(value or '').strip()
+        if not username:
+            raise serializers.ValidationError('Username is required.')
+        qs = User.objects.filter(username__iexact=username)
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError('A user with that username already exists.')
+        return username
 
     def validate_email(self, value):
-        return _clean_email(value)
+        email = _clean_email(value)
+        qs = User.objects.filter(email__iexact=email)
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError('An account with this email already exists.')
+        return email
+
+
+class ChangePasswordSerializer(serializers.Serializer):
+    old_password = serializers.CharField(write_only=True)
+    new_password = serializers.CharField(write_only=True, min_length=8)
+
+    def validate_old_password(self, value):
+        user = self.context.get('user')
+        if not user or not user.check_password(value):
+            raise serializers.ValidationError('Current password is incorrect.')
+        return value
+
+    def validate_new_password(self, value):
+        user = self.context.get('user')
+        try:
+            validate_password(value, user=user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(list(exc.messages))
+        return value

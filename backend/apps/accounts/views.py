@@ -1,11 +1,15 @@
-from rest_framework import generics, status, permissions
+from django.contrib.auth import authenticate, get_user_model
+from rest_framework import generics, permissions, status, views
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
-from django.contrib.auth import authenticate, get_user_model
-from .serializers import RegisterSerializer, LoginSerializer, UserSerializer
+
+from .serializers import (
+    ChangePasswordSerializer, LoginSerializer, RegisterSerializer, UserSerializer,
+)
 from .validators import email_problem
 
 User = get_user_model()
+
 
 class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
@@ -16,12 +20,22 @@ class RegisterView(generics.CreateAPIView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
+
+        # Attach any earlier guest orders placed with the same email so the
+        # new customer record shows the complete order history.
+        from apps.orders.models import Order
+        Order.objects.filter(
+            user__isnull=True,
+            customer_email__iexact=user.email,
+        ).update(user=user)
+
         refresh = RefreshToken.for_user(user)
         return Response({
             'user': UserSerializer(user).data,
             'access': str(refresh.access_token),
             'refresh': str(refresh),
         }, status=status.HTTP_201_CREATED)
+
 
 class LoginView(generics.GenericAPIView):
     serializer_class = LoginSerializer
@@ -63,6 +77,7 @@ class LoginView(generics.GenericAPIView):
             'refresh': str(refresh),
         })
 
+
 class MeView(generics.RetrieveAPIView):
     serializer_class = UserSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -70,9 +85,22 @@ class MeView(generics.RetrieveAPIView):
     def get_object(self):
         return self.request.user
 
+
 class ProfileView(generics.RetrieveUpdateAPIView):
     serializer_class = UserSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_object(self):
         return self.request.user
+
+
+class ChangePasswordView(views.APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        serializer = ChangePasswordSerializer(data=request.data, context={'user': request.user})
+        serializer.is_valid(raise_exception=True)
+        new_password = serializer.validated_data['new_password']
+        request.user.set_password(new_password)
+        request.user.save(update_fields=['password'])
+        return Response({'detail': 'Password updated successfully.'})

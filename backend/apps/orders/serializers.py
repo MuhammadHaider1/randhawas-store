@@ -30,6 +30,9 @@ class OrderSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['order_id', 'payment_status', 'status', 'created_at']
 
+    def validate_customer_email(self, value):
+        return str(value or '').strip().lower()
+
     def create(self, validated_data):
         items_data = validated_data.pop('items')
         order = Order.objects.create(**validated_data)
