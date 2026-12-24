@@ -2,72 +2,194 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
 import {
-  HiPlus, HiPencil, HiTrash, HiX, HiSearch, HiOutlinePhotograph,
-  HiOutlineRefresh, HiOutlineCube, HiOutlineExclamation, HiUpload,
+  HiPlus, HiPencil, HiTrash, HiOutlinePhotograph, HiOutlineRefresh,
+  HiOutlineCube, HiOutlineExclamation, HiSearch, HiOutlineDuplicate,
+  HiOutlineCheck, HiX, HiOutlineChevronDown,
 } from 'react-icons/hi'
 import api from '../../utils/api'
+import ProductFormDrawer from './ProductFormDrawer'
 import {
-  SOFT_CARD, BTN_PRIMARY, BTN_SECONDARY, PageHeader, LoadingState, ErrorNote,
+  SOFT_CARD, BTN_PRIMARY, BTN_SECONDARY, PageHeader, ErrorNote,
   EmptyState, Badge, AdminModal, formatMoney, getApiError, fetchAllPages,
-  ICON_BTN,
+  ICON_BTN, BTN_GHOST,
 } from './adminUi'
 
-const GENDER_CHOICES = [
-  { value: 'women', label: 'Women' },
-  { value: 'men', label: 'Men' },
-  { value: 'unisex', label: 'Unisex' },
+const STOCK_FILTERS = [
+  { value: '', label: 'All stock levels' },
+  { value: 'in', label: 'In stock' },
+  { value: 'out', label: 'Out of stock' },
+  { value: 'low', label: 'Low stock (≤ 5)' },
 ]
 
-const emptyProduct = {
-  name: '', slug: '', category: '', description: '', short_description: '',
-  price: '', discount_percent: 0, gender: 'women', heel_type: '', heel_height: '',
-  sizes: '[]', colors: '[]', attributes: '{}',
-  stock_count: 0, is_in_stock: true, is_featured: false, is_coming_soon: false, is_active: true,
+function normalizeListProduct(data) {
+  return {
+    ...data,
+    colors: Array.isArray(data.colors) ? data.colors : [],
+    images_count: data.images_count ?? data.images?.length ?? 0,
+  }
 }
 
-function slugify(value) {
-  return String(value || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .replace(/-{2,}/g, '-')
+function safeHex(color) {
+  const hex = color?.hex || color?.hex_code || '#000000'
+  return /^#[0-9A-Fa-f]{6}$/.test(hex) ? hex : '#000000'
 }
 
-function cleanSlug(value) {
-  return String(value || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').replace(/-{2,}/g, '-')
+function FieldError({ message }) {
+  if (!message) return null
+  return <p className="mt-1 text-[10px] font-medium text-rose-600 dark:text-rose-300">{message}</p>
+}
+
+function ProductsSkeleton() {
+  return (
+    <div className={`${SOFT_CARD} overflow-hidden`}>
+      <div className="hidden animate-pulse divide-y divide-line md:block">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="flex items-center gap-4 px-5 py-4 sm:px-6">
+            <div className="h-12 w-12 shrink-0 rounded-xl bg-surface-2" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="h-3.5 w-48 max-w-[60%] rounded bg-surface-2" />
+              <div className="h-2.5 w-28 rounded bg-surface-2" />
+            </div>
+            <div className="h-3 w-24 rounded bg-surface-2" />
+            <div className="h-3 w-20 rounded bg-surface-2" />
+            <div className="h-7 w-24 rounded-full bg-surface-2" />
+            <div className="flex gap-2">
+              <div className="h-9 w-9 rounded-full bg-surface-2" />
+              <div className="h-9 w-9 rounded-full bg-surface-2" />
+              <div className="h-9 w-9 rounded-full bg-surface-2" />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="grid animate-pulse gap-3 p-4 md:hidden">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="rounded-2xl border border-line p-4">
+            <div className="flex gap-3">
+              <div className="h-16 w-16 shrink-0 rounded-xl bg-surface-2" />
+              <div className="flex-1 space-y-2 py-1">
+                <div className="h-3.5 w-3/4 rounded bg-surface-2" />
+                <div className="h-2.5 w-1/2 rounded bg-surface-2" />
+                <div className="h-3 w-24 rounded bg-surface-2" />
+              </div>
+            </div>
+            <div className="mt-4 flex justify-between gap-2">
+              <div className="h-7 w-24 rounded-full bg-surface-2" />
+              <div className="h-7 w-20 rounded-full bg-surface-2" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function ColorDots({ colors }) {
+  if (!colors || colors.length === 0) return <span className="text-xs text-ink-faint">—</span>
+  const shown = colors.slice(0, 4)
+  const extra = colors.length - shown.length
+  const label = colors.map((c) => c.name).join(', ')
+  return (
+    <div className="flex items-center gap-1.5" title={label}>
+      <div className="flex -space-x-1.5">
+        {shown.map((color, i) => (
+          <span
+            key={`${color.name}-${i}`}
+            className="h-4 w-4 rounded-full border-2 border-surface shadow-sm"
+            style={{ backgroundColor: safeHex(color) }}
+            aria-hidden="true"
+          />
+        ))}
+      </div>
+      <span className="text-[11px] font-medium text-ink-soft">
+        {extra > 0 ? `+${extra}` : colors.length}
+      </span>
+    </div>
+  )
+}
+
+function StockSwitch({ product, saving, onToggle }) {
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={!!product.is_in_stock}
+          aria-label={`Toggle stock status for ${product.name}`}
+          disabled={saving}
+          onClick={(e) => { e.stopPropagation(); onToggle(product) }}
+          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 disabled:opacity-60 ${
+            product.is_in_stock ? 'bg-emerald-500' : 'bg-line'
+          }`}
+        >
+          <span
+            className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200 ${
+              product.is_in_stock ? 'translate-x-6' : 'translate-x-1'
+            }`}
+          />
+        </button>
+        <span className={`text-[11px] font-semibold ${product.is_in_stock ? 'text-emerald-700 dark:text-emerald-300' : 'text-ink-faint'}`}>
+          {product.is_in_stock ? 'In Stock' : 'Out of Stock'}
+        </span>
+      </div>
+      <span className="text-[10.5px] text-ink-faint">
+        {product.stock_count ?? 0} {(product.stock_count ?? 0) === 1 ? 'unit' : 'units'}
+      </span>
+    </div>
+  )
+}
+
+function VisibilityBadges({ product }) {
+  return (
+    <div className="flex max-w-[190px] flex-wrap gap-1.5">
+      {!product.is_active && <Badge tone="rose">Draft / Hidden</Badge>}
+      {product.is_featured && <Badge tone="burgundy">Featured</Badge>}
+      {product.is_coming_soon && <Badge tone="gold">Coming Soon</Badge>}
+      {product.is_active && !product.is_featured && !product.is_coming_soon && (
+        <Badge tone="neutral">Live</Badge>
+      )}
+    </div>
+  )
 }
 
 export default function AdminProducts() {
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
+  const [colors, setColors] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('')
-  const [modalOpen, setModalOpen] = useState(false)
-  const [editing, setEditing] = useState(null)
-  const [form, setForm] = useState(emptyProduct)
-  const [slugTouched, setSlugTouched] = useState(false)
-  const [imageFiles, setImageFiles] = useState([])
-  const [imagePreviews, setImagePreviews] = useState([])
-  const [existingImageCount, setExistingImageCount] = useState(0)
-  const [saving, setSaving] = useState(false)
-  const [formError, setFormError] = useState('')
+  const [stockFilter, setStockFilter] = useState('')
+
+  // Quick price editing
+  const [priceEditingId, setPriceEditingId] = useState(null)
+  const [priceDraft, setPriceDraft] = useState('')
+  const [priceSavingId, setPriceSavingId] = useState(null)
+  const [priceError, setPriceError] = useState('')
+
+  // Quick stock toggle / duplicate / delete
+  const [stockSavingId, setStockSavingId] = useState(null)
+  const [duplicatingId, setDuplicatingId] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleting, setDeleting] = useState(false)
+
+  // Slide-over editor
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [drawerProductId, setDrawerProductId] = useState(null)
 
   const fetchData = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
-      const [prodData, catData] = await Promise.all([
+      const [prodData, catData, colorData] = await Promise.all([
         fetchAllPages('/dashboard/products/'),
-        fetchAllPages('/products/categories/'),
+        fetchAllPages('/dashboard/categories/'),
+        fetchAllPages('/dashboard/colors/'),
       ])
-      setProducts(prodData)
+      setProducts(prodData.map(normalizeListProduct))
       setCategories(catData)
+      setColors(colorData)
     } catch (err) {
       setError(getApiError(err, 'Could not load the catalogue.'))
     } finally {
@@ -77,179 +199,194 @@ export default function AdminProducts() {
 
   useEffect(() => { fetchData() }, [fetchData])
 
-  const flatCats = useMemo(() => categories.flatMap((parent) => [
-    { ...parent, _depth: 0, _parentId: null, _parentName: null },
-    ...(parent.children || []).map((child) => ({
-      ...child,
-      _depth: 1,
-      _parentId: parent.id,
-      _parentName: parent.name,
-      attribute_definitions: child.attribute_definitions?.length ? child.attribute_definitions : parent.attribute_definitions,
-    })),
-  ]), [categories])
-
-  const selectedCatId = form.category ? Number(form.category) : null
-  const selectedCat = flatCats.find((cat) => cat.id === selectedCatId)
-  const parentCat = selectedCat?._depth === 1
-    ? categories.find((cat) => cat.id === selectedCat._parentId)
-    : selectedCat
-  const attrDefs = selectedCat?._depth === 1
-    ? (selectedCat.attribute_definitions || parentCat?.attribute_definitions || [])
-    : (selectedCat?.attribute_definitions || [])
-
-  const updateAttr = (key, value) => {
-    let attrs = {}
-    try { attrs = JSON.parse(form.attributes || '{}') } catch { attrs = {} }
-    if (!attrs || typeof attrs !== 'object' || Array.isArray(attrs)) attrs = {}
-    attrs[key] = value
-    setForm((prev) => ({ ...prev, attributes: JSON.stringify(attrs) }))
-  }
-
-  const getAttr = (key) => {
+  const refreshCategories = useCallback(async () => {
     try {
-      const parsed = JSON.parse(form.attributes || '{}')
-      return parsed?.[key]
-    } catch {
-      return undefined
+      const data = await fetchAllPages('/dashboard/categories/')
+      setCategories(data)
+      return data
+    } catch (err) {
+      toast.error(getApiError(err, 'Could not refresh categories.'))
+      return []
     }
-  }
+  }, [])
 
-  const openEdit = (product) => {
-    setEditing(product)
-    setFormError('')
-    const attrs = product.attributes && typeof product.attributes === 'object'
-      ? JSON.stringify(product.attributes)
-      : (product.attributes || '{}')
-    setForm({
-      name: product.name || '',
-      slug: product.slug || '',
-      category: product.category != null ? String(product.category) : '',
-      description: product.description || '',
-      short_description: product.short_description || '',
-      price: product.price != null ? String(product.price) : '',
-      discount_percent: Number(product.discount_percent) || 0,
-      gender: product.gender || 'women',
-      heel_type: product.heel_type || '',
-      heel_height: product.heel_height || '',
-      sizes: Array.isArray(product.sizes) ? JSON.stringify(product.sizes) : (product.sizes || '[]'),
-      colors: Array.isArray(product.colors) ? JSON.stringify(product.colors) : (product.colors || '[]'),
-      attributes: attrs,
-      stock_count: Number(product.stock_count) || 0,
-      is_in_stock: product.is_in_stock ?? true,
-      is_featured: product.is_featured ?? false,
-      is_coming_soon: product.is_coming_soon ?? false,
-      is_active: product.is_active ?? true,
+  const refreshColors = useCallback(async () => {
+    try {
+      const data = await fetchAllPages('/dashboard/colors/')
+      setColors(data)
+      return data
+    } catch (err) {
+      toast.error(getApiError(err, 'Could not refresh colors.'))
+      return []
+    }
+  }, [])
+
+  const flatCats = useMemo(() => {
+    const list = Array.isArray(categories) ? categories : []
+    const hasFlatParent = list.some((cat) => 'parent' in cat)
+    if (hasFlatParent) {
+      const roots = list.filter((cat) => !cat.parent)
+      const children = list.filter((cat) => cat.parent)
+      return roots.flatMap((root) => [
+        { ...root, _depth: 0, _parent: null },
+        ...children
+          .filter((child) => child.parent === root.id)
+          .map((child) => ({ ...child, _depth: 1, _parent: root })),
+      ])
+    }
+    return list.flatMap((root) => [
+      { ...root, _depth: 0, _parent: null },
+      ...(root.children || []).map((child) => ({ ...child, _depth: 1, _parent: root })),
+    ])
+  }, [categories])
+
+  const selectedCategoryIds = useMemo(() => {
+    if (!categoryFilter) return null
+    const rootId = Number(categoryFilter)
+    const ids = new Set([rootId])
+    const root = flatCats.find((cat) => cat.id === rootId)
+    if (root) {
+      flatCats.forEach((cat) => {
+        if (cat._parent?.id === rootId) ids.add(cat.id)
+      })
+    }
+    categories.forEach((cat) => {
+      if (cat.parent === rootId) ids.add(cat.id)
+      ;(cat.children || []).forEach((child) => {
+        if (cat.id === rootId || child.parent === rootId) ids.add(child.id)
+      })
     })
-    setSlugTouched(true)
-    setImageFiles([])
-    const existing = (product.images || []).map((img) => img.image).filter(Boolean)
-    setImagePreviews(existing)
-    setExistingImageCount(existing.length)
-    setModalOpen(true)
+    return ids
+  }, [categoryFilter, categories, flatCats])
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return products.filter((product) => {
+      const matchesSearch = !q || (
+        product.name?.toLowerCase().includes(q) ||
+        product.sku?.toLowerCase().includes(q) ||
+        product.slug?.toLowerCase().includes(q) ||
+        product.category_name?.toLowerCase().includes(q)
+      )
+      const matchesCategory = !selectedCategoryIds || selectedCategoryIds.has(Number(product.category))
+      let matchesStock = true
+      if (stockFilter === 'in') matchesStock = !!product.is_in_stock
+      else if (stockFilter === 'out') matchesStock = !product.is_in_stock
+      else if (stockFilter === 'low') matchesStock = Number(product.stock_count || 0) > 0 && Number(product.stock_count || 0) <= 5
+      return matchesSearch && matchesCategory && matchesStock
+    })
+  }, [products, search, selectedCategoryIds, stockFilter])
+
+  const hasFilters = Boolean(search.trim() || categoryFilter || stockFilter)
+
+  const clearFilters = () => {
+    setSearch('')
+    setCategoryFilter('')
+    setStockFilter('')
   }
 
   const openCreate = () => {
-    setEditing(null)
-    setForm(emptyProduct)
-    setSlugTouched(false)
-    setFormError('')
-    setImageFiles([])
-    setImagePreviews([])
-    setExistingImageCount(0)
-    setModalOpen(true)
+    setDrawerProductId(null)
+    setDrawerOpen(true)
   }
 
-  const handleNameChange = (value) => {
-    setForm((prev) => ({
-      ...prev,
-      name: value,
-      slug: (!editing && !slugTouched) ? slugify(value) : prev.slug,
-    }))
+  const openEdit = (product) => {
+    setDrawerProductId(product.id)
+    setDrawerOpen(true)
   }
 
-  const handleImageSelect = (e) => {
-    const files = Array.from(e.target.files || [])
-    setImageFiles(files)
-    const existing = editing ? (editing.images || []).map((img) => img.image).filter(Boolean) : []
-    setImagePreviews([...existing, ...files.map((file) => URL.createObjectURL(file))])
-    setExistingImageCount(existing.length)
+  const handleSaved = (saved, meta) => {
+    const normalized = normalizeListProduct(saved)
+    if (meta?.created) {
+      setProducts((prev) => [normalized, ...prev])
+    } else {
+      setProducts((prev) => prev.map((p) => (p.id === saved.id ? { ...p, ...normalized } : p)))
+    }
+    setDrawerOpen(false)
   }
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    setFormError('')
-    const name = form.name.trim()
-    let slug = cleanSlug(form.slug)
-    if (!slug) slug = slugify(name)
-    const price = Number(form.price)
-    if (!name) { setFormError('Product name is required.'); return }
-    if (!form.category) { setFormError('Please choose a category.'); return }
-    if (!form.price || Number.isNaN(price) || price <= 0) { setFormError('Enter a valid price greater than 0.'); return }
-    if (!slug) { setFormError('Could not create a slug — please enter one manually.'); return }
-    const discount = Number(form.discount_percent) || 0
-    if (discount < 0 || discount > 100) { setFormError('Discount must be between 0 and 100.'); return }
+  const startPriceEdit = (product) => {
+    if (priceSavingId) return
+    setPriceEditingId(product.id)
+    setPriceDraft(product.price != null ? String(product.price) : '')
+    setPriceError('')
+  }
 
-    setSaving(true)
+  const cancelPriceEdit = () => {
+    if (priceSavingId) return
+    setPriceEditingId(null)
+    setPriceDraft('')
+    setPriceError('')
+  }
+
+  const commitPriceEdit = async (product) => {
+    if (priceSavingId) return
+    const raw = String(priceDraft || '').trim()
+    const value = Number(raw)
+    if (!raw || Number.isNaN(value) || value <= 0) {
+      setPriceError('Enter a valid price above 0.')
+      return
+    }
+    if (Number(product.price) === value) {
+      cancelPriceEdit()
+      return
+    }
+    setPriceSavingId(product.id)
+    setPriceError('')
     try {
-      const parseField = (key, fallback) => {
-        const value = form[key]
-        if (value && typeof value === 'object') return value
-        try { return JSON.parse(value || fallback) } catch { return fallback }
-      }
-      const payload = {
-        ...form,
-        name,
-        slug,
-        category: Number(form.category),
-        discount_percent: discount,
-        stock_count: Number(form.stock_count) || 0,
-        sizes: parseField('sizes', '[]'),
-        colors: parseField('colors', '[]'),
-        attributes: parseField('attributes', '{}'),
-      }
-
-      let body = payload
-      const headers = {}
-      if (imageFiles.length > 0) {
-        const fd = new FormData()
-        Object.entries(payload).forEach(([key, value]) => {
-          if (key === 'sizes' || key === 'colors' || key === 'attributes') {
-            fd.append(key, JSON.stringify(value))
-          } else {
-            fd.append(key, value ?? '')
-          }
-        })
-        imageFiles.forEach((file) => fd.append('images', file))
-        body = fd
-        headers['Content-Type'] = 'multipart/form-data'
-      }
-
-      if (editing) {
-        await api.patch(`/dashboard/products/${editing.id}/`, body, { headers })
-        toast.success('Product updated')
-      } else {
-        await api.post('/dashboard/products/', body, { headers })
-        toast.success('Product created')
-      }
-      setModalOpen(false)
-      await fetchData()
+      const { data } = await api.patch(`/dashboard/products/${product.id}/`, { price: value })
+      const normalized = normalizeListProduct(data)
+      setProducts((prev) => prev.map((p) => (p.id === product.id ? { ...p, ...normalized } : p)))
+      setPriceEditingId(null)
+      setPriceDraft('')
+      toast.success('Price updated')
     } catch (err) {
-      const message = getApiError(err, 'Could not save this product.')
-      setFormError(message)
+      const message = getApiError(err, 'Could not update price.')
+      setPriceError(message)
       toast.error(message)
     } finally {
-      setSaving(false)
+      setPriceSavingId(null)
+    }
+  }
+
+  const toggleStock = async (product) => {
+    setStockSavingId(product.id)
+    try {
+      const { data } = await api.patch(`/dashboard/products/${product.id}/`, {
+        is_in_stock: !product.is_in_stock,
+      })
+      const normalized = normalizeListProduct(data)
+      setProducts((prev) => prev.map((p) => (p.id === product.id ? { ...p, ...normalized } : p)))
+      toast.success(data.is_in_stock ? 'Marked as in stock' : 'Marked as out of stock')
+    } catch (err) {
+      toast.error(getApiError(err, 'Could not update stock status.'))
+    } finally {
+      setStockSavingId(null)
+    }
+  }
+
+  const duplicateProduct = async (product) => {
+    if (duplicatingId) return
+    setDuplicatingId(product.id)
+    try {
+      const { data } = await api.post(`/dashboard/products/${product.id}/duplicate/`)
+      setProducts((prev) => [normalizeListProduct(data), ...prev])
+      toast.success(`"${product.name}" duplicated as draft`)
+    } catch (err) {
+      toast.error(getApiError(err, 'Could not duplicate this product.'))
+    } finally {
+      setDuplicatingId(null)
     }
   }
 
   const confirmDelete = async () => {
-    if (!deleteTarget) return
+    if (!deleteTarget || deleting) return
     setDeleting(true)
     try {
       await api.delete(`/dashboard/products/${deleteTarget.id}/`)
+      setProducts((prev) => prev.filter((p) => p.id !== deleteTarget.id))
       toast.success(`"${deleteTarget.name}" deleted`)
       setDeleteTarget(null)
-      await fetchData()
     } catch (err) {
       toast.error(getApiError(err, 'Could not delete this product.'))
     } finally {
@@ -257,36 +394,117 @@ export default function AdminProducts() {
     }
   }
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return products.filter((product) => {
-      const matchesSearch = !q || (
-        product.name?.toLowerCase().includes(q) ||
-        product.slug?.toLowerCase().includes(q) ||
-        product.category_name?.toLowerCase().includes(q)
+  const renderPriceEditor = (product, compact = false) => {
+    const editing = priceEditingId === product.id
+    if (editing) {
+      const saving = priceSavingId === product.id
+      return (
+        <div className="flex flex-col items-start gap-1" onClick={(e) => e.stopPropagation()}>
+          <div className="flex items-center gap-1">
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              autoFocus
+              value={priceDraft}
+              disabled={saving}
+              onChange={(e) => { setPriceDraft(e.target.value); if (priceError) setPriceError('') }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') { e.preventDefault(); commitPriceEdit(product) }
+                if (e.key === 'Escape') { e.preventDefault(); cancelPriceEdit() }
+              }}
+              aria-label={`New price for ${product.name}`}
+              className={`input !w-24 !px-2.5 !py-1.5 !text-xs ${priceError ? '!border-rose-400' : ''}`}
+            />
+            <button
+              type="button"
+              onClick={() => commitPriceEdit(product)}
+              disabled={saving}
+              aria-label="Save price"
+              title="Save price"
+              className="grid h-7 w-7 place-items-center rounded-full bg-emerald-600 text-white transition-colors hover:bg-emerald-700 disabled:opacity-50"
+            >
+              {saving ? <HiOutlineRefresh size={13} className="animate-spin" /> : <HiOutlineCheck size={14} />}
+            </button>
+            <button
+              type="button"
+              onClick={cancelPriceEdit}
+              disabled={saving}
+              aria-label="Cancel price edit"
+              title="Cancel"
+              className="grid h-7 w-7 place-items-center rounded-full border border-line text-ink-soft transition-colors hover:bg-surface-2 disabled:opacity-50"
+            >
+              <HiX size={13} />
+            </button>
+          </div>
+          <FieldError message={priceError} />
+        </div>
       )
-      const matchesCategory = !categoryFilter || String(product.category) === categoryFilter
-      return matchesSearch && matchesCategory
-    })
-  }, [products, search, categoryFilter])
+    }
+    return (
+      <button
+        type="button"
+        onClick={(e) => { e.stopPropagation(); startPriceEdit(product) }}
+        title="Click to edit price"
+        className={`group inline-flex flex-col items-start rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-surface-2 ${compact ? '' : '-ml-1.5'}`}
+      >
+        <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+          {formatMoney(product.price)}
+          <HiPencil size={12} className="text-ink-faint opacity-60 transition-opacity group-hover:opacity-100" />
+        </span>
+        {Number(product.discount_percent) > 0 && (
+          <span className="mt-0.5 text-[10.5px] font-semibold text-primary-600 dark:text-primary-300">
+            −{product.discount_percent}% · {formatMoney(product.discount_price)}
+          </span>
+        )}
+      </button>
+    )
+  }
 
-  const hasFilters = search.trim() || categoryFilter
-  const toggleOptions = [
-    { key: 'is_in_stock', label: 'In Stock', hint: 'Visible as available to buy' },
-    { key: 'is_featured', label: 'Featured', hint: 'Show in featured edits' },
-    { key: 'is_coming_soon', label: 'Coming Soon', hint: 'Tease before launch' },
-    { key: 'is_active', label: 'Active', hint: 'Listed on storefront' },
-  ]
+  const renderActions = (product, mobile = false) => (
+    <div className={`inline-flex items-center ${mobile ? 'gap-2' : 'gap-1.5'}`}>
+      <button
+        type="button"
+        onClick={(e) => { e.stopPropagation(); openEdit(product) }}
+        className={ICON_BTN}
+        aria-label={`Edit ${product.name}`}
+        title="Edit product"
+      >
+        <HiPencil size={16} />
+      </button>
+      <button
+        type="button"
+        onClick={(e) => { e.stopPropagation(); duplicateProduct(product) }}
+        disabled={duplicatingId === product.id}
+        className={ICON_BTN}
+        aria-label={`Duplicate ${product.name}`}
+        title="Duplicate product"
+      >
+        <HiOutlineDuplicate size={16} className={duplicatingId === product.id ? 'animate-pulse' : ''} />
+      </button>
+      <button
+        type="button"
+        onClick={(e) => { e.stopPropagation(); setDeleteTarget(product) }}
+        className="grid h-9 w-9 place-items-center rounded-full border border-line bg-surface text-ink-soft transition-all duration-200 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"
+        aria-label={`Delete ${product.name}`}
+        title="Delete product"
+      >
+        <HiTrash size={16} />
+      </button>
+    </div>
+  )
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       <PageHeader
         eyebrow="Catalogue Studio"
         title="Products"
-        subtitle="Curate the collection — descriptions, pricing, imagery and visibility across the boutique."
+        subtitle="Manage every piece in the boutique — pricing, stock, variants and imagery — without leaving your dashboard."
         actions={
           <>
-            <Badge tone="gold" dot>{filtered.length} of {products.length}</Badge>
+            <Badge tone="gold" dot>
+              {hasFilters ? `${filtered.length} of ${products.length}` : `${products.length} products`}
+            </Badge>
             <button type="button" onClick={fetchData} disabled={loading} className={BTN_SECONDARY} aria-label="Refresh products">
               <HiOutlineRefresh size={15} className={loading ? 'animate-spin' : ''} /> Refresh
             </button>
@@ -300,416 +518,203 @@ export default function AdminProducts() {
       {error && <ErrorNote message={error} onRetry={fetchData} />}
 
       {/* Toolbar */}
-      <div className={`${SOFT_CARD} mb-5 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5`}>
-        <div className="relative w-full sm:max-w-md">
+      <div className={`${SOFT_CARD} mb-5 flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between sm:p-5`}>
+        <div className="relative w-full lg:max-w-md">
           <HiSearch size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search pieces, slugs, categories…"
-            aria-label="Search products"
+            placeholder="Search by product name, SKU or slug…"
+            aria-label="Search products by name or SKU"
             className="input !py-2.5 !pl-10"
           />
         </div>
-        <div className="flex items-center gap-2">
-          <label htmlFor="product-category-filter" className="shrink-0 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-faint">Category</label>
-          <select
-            id="product-category-filter"
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="input !w-auto !min-w-[170px] !py-2.5"
-          >
-            <option value="">All categories</option>
-            {flatCats.map((cat) => (
-              <option key={cat.id} value={String(cat.id)}>
-                {cat._depth === 1 ? `— ${cat.name}` : cat.name}
-              </option>
-            ))}
-          </select>
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2">
+            <label htmlFor="product-category-filter" className="shrink-0 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-faint">
+              Category
+            </label>
+            <select
+              id="product-category-filter"
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              className="input !min-w-[160px] !flex-1 !py-2.5"
+            >
+              <option value="">All categories</option>
+              {flatCats.filter((cat) => cat._depth === 0).map((parent) => (
+                <optgroup key={parent.id} label={parent.name}>
+                  <option value={String(parent.id)}>{parent.name}</option>
+                  {flatCats
+                    .filter((child) => child._depth === 1 && child._parent?.id === parent.id)
+                    .map((child) => (
+                      <option key={child.id} value={String(child.id)}>— {child.name}</option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+          </div>
+          <div className="flex items-center gap-2">
+            <label htmlFor="product-stock-filter" className="shrink-0 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-faint">
+              Stock
+            </label>
+            <select
+              id="product-stock-filter"
+              value={stockFilter}
+              onChange={(e) => setStockFilter(e.target.value)}
+              className="input !min-w-[150px] !flex-1 !py-2.5"
+            >
+              {STOCK_FILTERS.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+          </div>
+          {hasFilters && (
+            <button type="button" onClick={clearFilters} className={BTN_GHOST}>
+              Clear filters
+            </button>
+          )}
         </div>
       </div>
 
       {loading ? (
-        <div className={SOFT_CARD}><LoadingState label="Opening the catalogue" /></div>
+        <ProductsSkeleton />
       ) : filtered.length === 0 ? (
         <div className={SOFT_CARD}>
           <EmptyState
             icon={HiOutlineCube}
-            title={hasFilters ? 'No pieces match' : 'Your catalogue is empty'}
-            description={hasFilters ? 'Try another search or category filter.' : 'Add your first piece to start curating the boutique.'}
+            title={hasFilters ? 'No products match' : 'Your catalogue is empty'}
+            description={hasFilters ? 'Try a different search, category or stock filter.' : 'Add your first piece to start curating the boutique.'}
             action={hasFilters ? (
-              <button type="button" onClick={() => { setSearch(''); setCategoryFilter('') }} className={BTN_SECONDARY}>Clear filters</button>
+              <button type="button" onClick={clearFilters} className={BTN_SECONDARY}>Clear filters</button>
             ) : (
               <button type="button" onClick={openCreate} className={BTN_PRIMARY}><HiPlus size={16} /> Add Product</button>
             )}
           />
         </div>
       ) : (
-        <div className={`${SOFT_CARD} overflow-hidden`}>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[940px] text-sm">
-              <thead className="border-b border-line bg-surface-2/60 text-left">
-                <tr>
-                  {['Product', 'Category', 'Price', 'Stock', 'Visibility', ''].map((head, i) => (
-                    <th key={head || i} className="whitespace-nowrap px-4 py-3.5 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-faint first:pl-5 last:pr-5 last:text-right sm:first:pl-6 sm:last:pr-6">
-                      {head}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {filtered.map((product) => (
-                  <tr key={product.id} className="transition-colors hover:bg-surface-2/60">
-                    <td className="px-4 py-4 pl-5 sm:pl-6">
-                      <div className="flex items-center gap-3.5">
-                        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-line bg-surface-2">
-                          {product.primary_image ? (
-                            <img src={product.primary_image} alt="" className="h-full w-full object-cover" />
-                          ) : (
-                            <span className="grid h-full w-full place-items-center text-ink-faint"><HiOutlinePhotograph size={18} /></span>
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="max-w-[240px] truncate font-semibold text-ink">{product.name}</p>
-                          <p className="mt-0.5 max-w-[240px] truncate text-[11px] text-ink-faint">/{product.slug}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-4 text-xs text-ink-soft">{product.category_name || '—'}</td>
-                    <td className="whitespace-nowrap px-4 py-4">
-                      <p className="font-semibold text-ink">{formatMoney(product.price)}</p>
-                      {Number(product.discount_percent) > 0 && (
-                        <p className="mt-0.5 text-[11px] font-semibold text-primary-600 dark:text-primary-300">−{product.discount_percent}% sale</p>
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-4">
-                      <Badge tone={product.is_in_stock ? 'sage' : 'rose'} dot>
-                        {product.is_in_stock ? 'In Stock' : 'Out of Stock'}
-                      </Badge>
-                      <p className="mt-1.5 text-[11px] text-ink-faint">{product.stock_count ?? 0} units</p>
-                    </td>
-                    <td className="px-4 py-4">
-                      <div className="flex max-w-[220px] flex-wrap gap-1.5">
-                        {product.is_featured && <Badge tone="burgundy">Featured</Badge>}
-                        {product.is_coming_soon && <Badge tone="gold">Coming Soon</Badge>}
-                        {!product.is_active && <Badge tone="rose">Hidden</Badge>}
-                        {product.is_active && !product.is_featured && !product.is_coming_soon && (
-                          <Badge tone="neutral">Live</Badge>
-                        )}
-                      </div>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-4 pr-5 text-right sm:pr-6">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openEdit(product)}
-                          className={ICON_BTN}
-                          aria-label={`Edit ${product.name}`}
-                          title="Edit product"
-                        >
-                          <HiPencil size={16} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(product)}
-                          className="grid h-9 w-9 place-items-center rounded-full border border-line bg-surface text-ink-soft transition-all duration-200 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"
-                          aria-label={`Delete ${product.name}`}
-                          title="Delete product"
-                        >
-                          <HiTrash size={16} />
-                        </button>
-                      </div>
-                    </td>
+        <>
+          {/* Desktop / tablet table */}
+          <div className={`${SOFT_CARD} hidden overflow-hidden md:block`}>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[1020px] text-sm">
+                <thead className="border-b border-line bg-surface-2/60 text-left">
+                  <tr>
+                    {['Product', 'Category', 'Price', 'Colors / Variants', 'Stock Status', 'Visibility', ''].map((head, i) => (
+                      <th
+                        key={head || i}
+                        className="whitespace-nowrap px-4 py-3.5 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-faint first:pl-5 last:pr-5 last:text-right sm:first:pl-6 sm:last:pr-6"
+                      >
+                        {head}
+                      </th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {filtered.map((product) => (
+                    <tr key={product.id} className="transition-colors hover:bg-surface-2/55">
+                      <td className="px-4 py-4 pl-5 sm:pl-6">
+                        <div className="flex items-center gap-3.5">
+                          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-line bg-surface-2">
+                            {product.primary_image ? (
+                              <img src={product.primary_image} alt="" loading="lazy" className="h-full w-full object-cover" />
+                            ) : (
+                              <span className="grid h-full w-full place-items-center text-ink-faint"><HiOutlinePhotograph size={18} /></span>
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="max-w-[230px] truncate font-semibold text-ink">{product.name}</p>
+                            <p className="mt-0.5 max-w-[230px] truncate font-mono text-[10.5px] text-ink-faint">
+                              {product.sku ? `SKU: ${product.sku}` : `/${product.slug}`}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-4 text-xs text-ink-soft">
+                        {product.category_name || '—'}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-4">
+                        {renderPriceEditor(product)}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-4">
+                        <ColorDots colors={product.colors} />
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-4">
+                        <StockSwitch
+                          product={product}
+                          saving={stockSavingId === product.id}
+                          onToggle={toggleStock}
+                        />
+                      </td>
+                      <td className="px-4 py-4">
+                        <VisibilityBadges product={product} />
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-4 pr-5 text-right sm:pr-6">
+                        {renderActions(product)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+
+          {/* Mobile cards */}
+          <div className="grid gap-3 md:hidden">
+            {filtered.map((product) => (
+              <div key={product.id} className={`${SOFT_CARD} p-4`}>
+                <div className="flex items-start gap-3">
+                  <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-line bg-surface-2">
+                    {product.primary_image ? (
+                      <img src={product.primary_image} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="grid h-full w-full place-items-center text-ink-faint"><HiOutlinePhotograph size={20} /></span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-ink">{product.name}</p>
+                    <p className="mt-0.5 truncate font-mono text-[10.5px] text-ink-faint">
+                      {product.sku ? `SKU: ${product.sku}` : `/${product.slug}`}
+                    </p>
+                    <p className="mt-1 text-[11px] text-ink-soft">{product.category_name || 'Uncategorised'}</p>
+                    <div className="mt-2">{renderPriceEditor(product, true)}</div>
+                  </div>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-3 border-t border-line pt-3">
+                  <div>
+                    <p className="mb-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-ink-faint">Colors</p>
+                    <ColorDots colors={product.colors} />
+                  </div>
+                  <div>
+                    <p className="mb-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-ink-faint">Stock</p>
+                    <StockSwitch
+                      product={product}
+                      saving={stockSavingId === product.id}
+                      onToggle={toggleStock}
+                    />
+                  </div>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+                  <VisibilityBadges product={product} />
+                  {renderActions(product, true)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
-      {/* Create / edit modal */}
-      <AdminModal
-        open={modalOpen}
-        onClose={() => { if (!saving) setModalOpen(false) }}
-        eyebrow="Catalogue"
-        title={editing ? 'Edit Product' : 'Add Product'}
-        subtitle={editing ? `Updating “${editing.name}”` : 'A new piece for the HR’s Hub collection'}
-        maxWidth="max-w-3xl"
-        footer={
-          <>
-            <button type="button" onClick={() => setModalOpen(false)} disabled={saving} className={BTN_SECONDARY}>Cancel</button>
-            <button type="submit" form="admin-product-form" disabled={saving} className={BTN_PRIMARY}>
-              {saving ? 'Saving…' : editing ? 'Save Changes' : 'Create Product'}
-            </button>
-          </>
-        }
-      >
-        <form id="admin-product-form" onSubmit={handleSubmit} className="space-y-6" noValidate>
-          {formError && (
-            <div className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium leading-relaxed text-rose-700 dark:border-rose-700/30 dark:bg-rose-500/10 dark:text-rose-300">
-              <HiOutlineExclamation size={16} className="mt-0.5 shrink-0" />
-              <span>{formError}</span>
-            </div>
-          )}
-
-          {/* Basics */}
-          <section>
-            <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-primary-600 dark:text-primary-400">The piece</p>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <label className="label" htmlFor="prod-name">Name *</label>
-                <input
-                  id="prod-name"
-                  value={form.name}
-                  onChange={(e) => handleNameChange(e.target.value)}
-                  placeholder="e.g. Velvet Bow Slingback Heel"
-                  className="input"
-                />
-              </div>
-              <div>
-                <label className="label" htmlFor="prod-slug">Slug</label>
-                <input
-                  id="prod-slug"
-                  value={form.slug}
-                  onChange={(e) => { setSlugTouched(true); setForm((prev) => ({ ...prev, slug: cleanSlug(e.target.value) })) }}
-                  placeholder="Auto-generated from name"
-                  className="input font-mono !text-xs"
-                />
-                <p className="mt-1.5 text-[11px] text-ink-faint">Used in the product URL. Auto-fills from the name.</p>
-              </div>
-              <div>
-                <label className="label" htmlFor="prod-category">Category *</label>
-                <select
-                  id="prod-category"
-                  value={form.category}
-                  onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value, attributes: '{}' }))}
-                  className="input"
-                >
-                  <option value="">Select category</option>
-                  {categories.map((parent) => (
-                    <optgroup key={parent.id} label={parent.name}>
-                      <option value={String(parent.id)}>{parent.name} (General)</option>
-                      {(parent.children || []).map((child) => (
-                        <option key={child.id} value={String(child.id)}>{child.name}</option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </section>
-
-          {/* Pricing & stock */}
-          <section className="border-t border-line pt-5">
-            <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-primary-600 dark:text-primary-400">Pricing & inventory</p>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <label className="label" htmlFor="prod-price">Price (PKR) *</label>
-                <input
-                  id="prod-price"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={form.price}
-                  onChange={(e) => setForm((prev) => ({ ...prev, price: e.target.value }))}
-                  placeholder="0"
-                  className="input"
-                />
-              </div>
-              <div>
-                <label className="label" htmlFor="prod-discount">Discount %</label>
-                <input
-                  id="prod-discount"
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={form.discount_percent}
-                  onChange={(e) => setForm((prev) => ({ ...prev, discount_percent: parseInt(e.target.value, 10) || 0 }))}
-                  className="input"
-                />
-              </div>
-              <div>
-                <label className="label" htmlFor="prod-stock">Stock Count</label>
-                <input
-                  id="prod-stock"
-                  type="number"
-                  min="0"
-                  value={form.stock_count}
-                  onChange={(e) => setForm((prev) => ({ ...prev, stock_count: parseInt(e.target.value, 10) || 0 }))}
-                  className="input"
-                />
-              </div>
-              <div>
-                <label className="label" htmlFor="prod-gender">Gender</label>
-                <select
-                  id="prod-gender"
-                  value={form.gender}
-                  onChange={(e) => setForm((prev) => ({ ...prev, gender: e.target.value }))}
-                  className="input"
-                >
-                  {GENDER_CHOICES.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
-                </select>
-              </div>
-            </div>
-          </section>
-
-          {/* Category-specific attributes */}
-          {attrDefs.length > 0 && (
-            <section className="border-t border-line pt-5">
-              <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-primary-600 dark:text-primary-400">
-                {parentCat?.name} attributes
-              </p>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {attrDefs.map((def) => (
-                  <div key={def.key} className={def.type === 'select_multiple' ? 'sm:col-span-2' : ''}>
-                    <label className="label">{def.label}</label>
-                    {def.type === 'text' && (
-                      <input
-                        type="text"
-                        value={getAttr(def.key) || ''}
-                        onChange={(e) => updateAttr(def.key, e.target.value)}
-                        placeholder={def.placeholder || ''}
-                        className="input"
-                      />
-                    )}
-                    {def.type === 'select' && (
-                      <select
-                        value={getAttr(def.key) || ''}
-                        onChange={(e) => updateAttr(def.key, e.target.value)}
-                        className="input"
-                      >
-                        <option value="">Select {def.label}</option>
-                        {(def.options || []).map((opt) => <option key={opt} value={opt}>{opt}</option>)}
-                      </select>
-                    )}
-                    {def.type === 'select_multiple' && (
-                      <div className="flex flex-wrap gap-2">
-                        {(def.options || []).map((opt) => {
-                          const current = getAttr(def.key)
-                          const checked = Array.isArray(current) && current.includes(opt)
-                          return (
-                            <label
-                              key={opt}
-                              className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                                checked
-                                  ? 'border-primary-600 bg-primary-600 text-white shadow-soft'
-                                  : 'border-line bg-surface text-ink-soft hover:border-primary-200 hover:text-primary-600'
-                              }`}
-                            >
-                              <input
-                                type="checkbox"
-                                className="sr-only"
-                                checked={checked}
-                                onChange={() => {
-                                  const base = Array.isArray(current) ? current : []
-                                  updateAttr(def.key, checked ? base.filter((v) => v !== opt) : [...base, opt])
-                                }}
-                              />
-                              {opt}
-                            </label>
-                          )
-                        })}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Descriptions */}
-          <section className="border-t border-line pt-5">
-            <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-primary-600 dark:text-primary-400">Story & details</p>
-            <div className="space-y-4">
-              <div>
-                <label className="label" htmlFor="prod-short">Short Description</label>
-                <input
-                  id="prod-short"
-                  value={form.short_description}
-                  onChange={(e) => setForm((prev) => ({ ...prev, short_description: e.target.value }))}
-                  placeholder="A concise line shown on cards and previews"
-                  className="input"
-                />
-              </div>
-              <div>
-                <label className="label" htmlFor="prod-desc">Description</label>
-                <textarea
-                  id="prod-desc"
-                  rows={4}
-                  value={form.description}
-                  onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
-                  placeholder="Describe the craft, fit, fabric and occasion…"
-                  className="input resize-y"
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Images */}
-          <section className="border-t border-line pt-5">
-            <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-primary-600 dark:text-primary-400">Imagery</p>
-            <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-surface-2/50 px-5 py-6 text-center transition-colors hover:border-primary-300 hover:bg-primary-50/40 dark:hover:bg-primary-950/20">
-              <span className="grid h-11 w-11 place-items-center rounded-full border border-line bg-surface text-primary-600 dark:text-primary-300">
-                <HiUpload size={19} />
-              </span>
-              <span className="mt-2.5 text-sm font-semibold text-ink">Choose images</span>
-              <span className="mt-1 text-[11px] text-ink-faint">PNG, JPG or WebP · select multiple files</span>
-              <input type="file" multiple accept="image/*" onChange={handleImageSelect} className="sr-only" aria-label="Upload product images" />
-            </label>
-            {imagePreviews.length > 0 && (
-              <div className="mt-4 flex flex-wrap gap-3">
-                {imagePreviews.map((src, i) => (
-                  <div key={`${src}-${i}`} className="relative h-20 w-20 overflow-hidden rounded-xl border border-line bg-surface-2">
-                    <img src={src} alt={`Product preview ${i + 1}`} className="h-full w-full object-cover" />
-                    {i === 0 && (
-                      <span className="absolute left-1 top-1 rounded-full bg-primary-600 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-white">Primary</span>
-                    )}
-                    {i >= existingImageCount && (
-                      <span className="absolute right-1 top-1 rounded-full bg-luxury-gold px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-luxury-dark">New</span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-            {editing && (
-              <p className="mt-2 text-[11px] text-ink-faint">Existing images stay saved; choosing new files adds them to the gallery.</p>
-            )}
-          </section>
-
-          {/* Visibility */}
-          <section className="border-t border-line pt-5">
-            <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.2em] text-primary-600 dark:text-primary-400">Visibility</p>
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              {toggleOptions.map(({ key, label, hint }) => {
-                const checked = !!form[key]
-                return (
-                  <label
-                    key={key}
-                    className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-3 transition-all ${
-                      checked
-                        ? 'border-primary-300 bg-primary-50/70 dark:border-primary-700/60 dark:bg-primary-950/30'
-                        : 'border-line bg-surface-2/40 hover:border-line'
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={(e) => setForm((prev) => ({ ...prev, [key]: e.target.checked }))}
-                      className="h-4 w-4 shrink-0 accent-[#6E1D2C]"
-                    />
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-ink">{label}</span>
-                      <span className="block text-[11px] text-ink-faint">{hint}</span>
-                    </span>
-                  </label>
-                )
-              })}
-            </div>
-          </section>
-        </form>
-      </AdminModal>
+      {/* Slide-over product editor */}
+      <ProductFormDrawer
+        open={drawerOpen}
+        productId={drawerProductId}
+        categories={categories}
+        colors={colors}
+        reloadCategories={refreshCategories}
+        reloadColors={refreshColors}
+        onClose={() => setDrawerOpen(false)}
+        onSaved={handleSaved}
+      />
 
       {/* Delete confirmation */}
       <AdminModal

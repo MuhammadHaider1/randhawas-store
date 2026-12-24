@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
 import {
   HiChartBar, HiCube, HiClipboardList, HiUsers, HiStar, HiLogout,
-  HiMenu, HiX, HiOutlineExternalLink, HiOutlineSparkles,
+  HiMenu, HiX, HiOutlineExternalLink, HiOutlineSparkles, HiOutlineCog,
 } from 'react-icons/hi'
 import { logout } from '../../store/authSlice'
 import { LogoMark } from '../../components/ui/Logo'
@@ -18,6 +18,7 @@ const navItems = [
   { to: '/admin/orders', label: 'Orders', icon: HiClipboardList, description: 'Payments & fulfilment' },
   { to: '/admin/customers', label: 'Customers', icon: HiUsers, description: 'Clientele' },
   { to: '/admin/reviews', label: 'Reviews', icon: HiStar, description: 'Moderation' },
+  { to: '/admin/settings', label: 'Settings', icon: HiOutlineCog, description: 'Account & security' },
 ]
 
 const pageNames = {
@@ -26,6 +27,7 @@ const pageNames = {
   '/admin/orders': 'Orders',
   '/admin/customers': 'Customers',
   '/admin/reviews': 'Reviews',
+  '/admin/settings': 'Settings',
 }
 
 function AdminSplash() {

@@ -22,6 +22,7 @@ import AdminProducts from './pages/admin/AdminProducts'
 import AdminOrders from './pages/admin/AdminOrders'
 import AdminCustomers from './pages/admin/AdminCustomers'
 import AdminReviews from './pages/admin/AdminReviews'
+import AdminSettings from './pages/admin/AdminSettings'
 import ScrollToTop from './components/ui/ScrollToTop'
 import ErrorBoundary from './components/ui/ErrorBoundary'
 import NotFound from './pages/NotFound'
@@ -64,6 +65,7 @@ export default function App() {
             <Route path="orders" element={<AdminOrders />} />
             <Route path="customers" element={<AdminCustomers />} />
             <Route path="reviews" element={<AdminReviews />} />
+            <Route path="settings" element={<AdminSettings />} />
           </Route>
         </Routes>
       </ErrorBoundary>

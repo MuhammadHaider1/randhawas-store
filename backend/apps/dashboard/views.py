@@ -162,6 +162,11 @@ def _sync_product_images(product, request, files=None):
             ordered.append(ProductImage.objects.create(product=product, image=uploaded))
 
     _apply_image_order(product, ordered)
+    # The detail view fetches the product with ``prefetch_related('images')``;
+    # drop that cache so the response reflects newly added/deleted/reordered rows.
+    cache = getattr(product, '_prefetched_objects_cache', None)
+    if cache is not None:
+        cache.pop('images', None)
 
 
 class DashboardStatsView(views.APIView):

@@ -259,11 +259,14 @@ class AdminProductListSerializer(serializers.ModelSerializer):
         ]
 
     def get_primary_image(self, obj):
-        img = obj.images.filter(is_primary=True).first() or obj.images.first()
+        # ``images`` is prefetched (ordered by sort_order) on the list queryset,
+        # so this avoids an extra query per product.
+        images = list(obj.images.all())
+        img = next((item for item in images if item.is_primary), images[0] if images else None)
         return img.image_url if img else None
 
     def get_images_count(self, obj):
-        return obj.images.count()
+        return len(list(obj.images.all()))
 
 
 class AdminProductSerializer(serializers.ModelSerializer):
@@ -278,6 +281,25 @@ class AdminProductSerializer(serializers.ModelSerializer):
         },
     )
     category_name = serializers.CharField(source='category.name', read_only=True)
+    name = serializers.CharField(
+        max_length=200,
+        error_messages={
+            'required': 'Product name is required.',
+            'blank': 'Product name is required.',
+            'max_length': 'Product name must be 200 characters or fewer.',
+        },
+    )
+    price = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        error_messages={
+            'required': 'Price is required.',
+            'invalid': 'Enter a valid price.',
+            'max_digits': 'Price is too large.',
+            'max_decimal_places': 'Price can have at most 2 decimal places.',
+            'max_whole_digits': 'Price is too large.',
+        },
+    )
     slug = serializers.SlugField(required=False, allow_blank=True, max_length=250)
     sku = serializers.CharField(required=False, allow_blank=True, max_length=64)
     images = ProductImageSerializer(many=True, read_only=True)
@@ -317,7 +339,8 @@ class AdminProductSerializer(serializers.ModelSerializer):
         }
 
     def get_primary_image(self, obj):
-        img = obj.images.filter(is_primary=True).first() or obj.images.first()
+        images = list(obj.images.all())
+        img = next((item for item in images if item.is_primary), images[0] if images else None)
         return img.image_url if img else None
 
     def validate_name(self, value):

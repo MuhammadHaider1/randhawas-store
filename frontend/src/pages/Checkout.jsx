@@ -21,6 +21,7 @@ const money = (n) => Number(n || 0).toLocaleString('en-PK', { minimumFractionDig
 
 export default function Checkout() {
   const { items, total } = useSelector((s) => s.cart)
+  const { user } = useSelector((s) => s.auth)
   const navigate = useNavigate()
   const formRef = useRef(null)
   const [loading, setLoading] = useState(false)
@@ -37,6 +38,19 @@ export default function Checkout() {
     if (items.length === 0) navigate('/cart', { replace: true })
     api.get('/orders/payment-accounts/').then(({ data }) => setAccounts(data)).catch(() => {})
   }, [items, navigate])
+
+  useEffect(() => {
+    if (!user) return
+    setForm((prev) => ({
+      ...prev,
+      customer_name: prev.customer_name || [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || '',
+      customer_email: prev.customer_email || user.email || '',
+      customer_phone: prev.customer_phone || user.phone || '',
+      customer_whatsapp: prev.customer_whatsapp || user.whatsapp || '',
+      shipping_address: prev.shipping_address || user.address || '',
+      city: prev.city || user.city || '',
+    }))
+  }, [user])
 
   const SHIPPING_FEE = 300
   const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0)
