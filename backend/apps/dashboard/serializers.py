@@ -480,6 +480,13 @@ class AdminProductSerializer(serializers.ModelSerializer):
                     parsed[field] = {} if field == 'attributes' else []
         return super().to_internal_value(parsed)
 
+    def create(self, validated_data):
+        if 'slug' in validated_data and not validated_data['slug']:
+            validated_data.pop('slug')
+        if 'sku' in validated_data and not validated_data['sku']:
+            validated_data.pop('sku')
+        return super().create(validated_data)
+
     def update(self, instance, validated_data):
         if 'slug' in validated_data and not validated_data['slug']:
             validated_data.pop('slug')

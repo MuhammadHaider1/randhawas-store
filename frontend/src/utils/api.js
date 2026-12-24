@@ -2,6 +2,8 @@ import axios from 'axios'
 
 const API_URL = import.meta.env.VITE_API_URL || '/api'
 
+// Do not set a global Content-Type: Axios would turn multipart FormData
+// uploads (product images, payment receipts, review photos) into JSON.
 const api = axios.create({
   baseURL: API_URL,
 })

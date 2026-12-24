@@ -132,9 +132,12 @@ export default function ProductCard({ product, index = 0 }) {
           </h3>
 
           <div className="mt-auto pt-3">
-            {isComing ? (
-              <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-luxury-gold-deep">Coming Soon</span>
-            ) : product.has_discount ? (
+            {isComing && (
+              <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.12em] text-luxury-gold-deep">
+                Coming Soon
+              </span>
+            )}
+            {product.has_discount ? (
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 <span className="text-[15px] font-bold text-primary-700 dark:text-primary-400">PKR {fmt(product.discount_price)}</span>
                 <span className="text-xs text-ink-faint line-through">PKR {fmt(product.price)}</span>

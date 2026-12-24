@@ -602,9 +602,10 @@ export default function ProductFormDrawer({
         fd.append('image_order', JSON.stringify(imageTokens))
         fd.append('delete_image_ids', JSON.stringify(deletedIds))
         newItems.forEach((item) => fd.append('images', item.file, item.file.name || 'image.jpg'))
+        const multipartConfig = { headers: { 'Content-Type': 'multipart/form-data' } }
         response = editing
-          ? await api.patch(`/dashboard/products/${productId}/`, fd)
-          : await api.post('/dashboard/products/', fd)
+          ? await api.patch(`/dashboard/products/${productId}/`, fd, multipartConfig)
+          : await api.post('/dashboard/products/', fd, multipartConfig)
       } else {
         const body = { ...payload }
         if (editing) {
