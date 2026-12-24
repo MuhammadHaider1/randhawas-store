@@ -24,6 +24,7 @@ import AdminCustomers from './pages/admin/AdminCustomers'
 import AdminReviews from './pages/admin/AdminReviews'
 import ScrollToTop from './components/ui/ScrollToTop'
 import ErrorBoundary from './components/ui/ErrorBoundary'
+import NotFound from './pages/NotFound'
 
 export default function App() {
   const dispatch = useDispatch()
@@ -55,6 +56,7 @@ export default function App() {
             <Route path="wishlist" element={<Wishlist />} />
             <Route path="login" element={<Login />} />
             <Route path="register" element={<Register />} />
+            <Route path="*" element={<NotFound />} />
           </Route>
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<DashboardHome />} />

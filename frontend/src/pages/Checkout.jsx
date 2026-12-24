@@ -10,6 +10,7 @@ import {
   HiOutlineArrowRight, HiOutlineSparkles, HiOutlineX,
 } from 'react-icons/hi'
 import api from '../utils/api'
+import Seo from '../components/seo/Seo'
 
 const paymentMethods = [
   { value: 'advance_easypaisa', label: '50% Advance via EasyPaisa / JazzCash', desc: 'Send 50% payment & upload receipt' },
@@ -102,6 +103,7 @@ export default function Checkout() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+      <Seo title="Secure Checkout – HR’s Hub" robots="noindex, nofollow" />
       {/* Header */}
       <div className="mb-8">
         <nav className="flex items-center gap-2 text-xs font-semibold text-ink-faint" aria-label="Breadcrumb">

@@ -7,6 +7,7 @@ import {
   HiOutlineCash, HiOutlineArrowRight,
 } from 'react-icons/hi'
 import api from '../utils/api'
+import Seo from '../components/seo/Seo'
 
 const statusLabels = {
   pending: 'Pending', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled',
@@ -58,6 +59,7 @@ export default function OrderTrack() {
 
   return (
     <div className="relative overflow-hidden">
+      <Seo title="Track Your Order – HR’s Hub" robots="noindex, nofollow" />
       <div className="pointer-events-none absolute left-1/2 top-0 h-72 w-[42rem] -translate-x-1/2 rounded-full bg-primary-200/30 blur-3xl dark:bg-primary-900/20" aria-hidden="true" />
       <div className="relative mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:py-16">
         <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} className="text-center">

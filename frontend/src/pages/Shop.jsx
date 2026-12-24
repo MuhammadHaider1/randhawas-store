@@ -9,6 +9,8 @@ import {
 } from 'react-icons/hi'
 import { fetchProducts } from '../store/productSlice'
 import ProductCard from '../components/product/ProductCard'
+import Seo from '../components/seo/Seo'
+import { DEFAULT_OG_IMAGE, absoluteUrl, breadcrumbSchema, truncate, websiteRef } from '../utils/seo'
 
 const SORT_OPTIONS = [
   { value: '-created_at', label: 'Newest first' },
@@ -431,6 +433,72 @@ export default function Shop() {
   if (searchParams.get('is_coming_soon') === 'true') filterChips.push({ key: 'is_coming_soon', label: 'Coming Soon' })
 
   const heading = activeSearch ? `Results for “${activeSearch}”` : activeCategoryName || 'All Products'
+
+  /* ------------------------------ SEO meta ------------------------------ */
+  const activeCategoryObj = activeChildObj || activeParentObj
+  const isFeaturedView = searchParams.get('is_featured') === 'true'
+  const isComingSoonView = searchParams.get('is_coming_soon') === 'true'
+  const hasRefineFilters = ['price__gte', 'price__lte', 'ordering', 'is_featured', 'is_coming_soon']
+    .some((key) => searchParams.get(key))
+  const isIndexable = !activeSearch && !hasRefineFilters
+  const seoPath = activeChild
+    ? `/shop?category=${encodeURIComponent(activeChild)}`
+    : activeParent
+      ? `/shop?category__parent=${encodeURIComponent(activeParent)}`
+      : (hasRefineFilters && !activeSearch)
+        ? `/shop?${queryString}`
+        : '/shop'
+  const seoTitle = activeSearch
+    ? `Search Results for “${activeSearch}” | HR’s Hub`
+    : activeCategoryName
+      ? `${activeCategoryName} – Shop Women’s ${activeCategoryName} Online in Pakistan | HR’s Hub`
+      : isFeaturedView
+        ? 'Featured Women’s Fashion – Handpicked Styles | HR’s Hub'
+        : isComingSoonView
+          ? 'Coming Soon – New Arrivals Preview | HR’s Hub'
+          : 'Shop Women’s Fashion Online in Pakistan – Heels, Bags, Suits & Jewelry | HR’s Hub'
+  const seoDescription = truncate(
+    activeSearch
+      ? `Shop ${activeCategoryName || 'women’s fashion'} matching “${activeSearch}” at HR’s Hub. Flat PKR 300 delivery across Pakistan.`
+      : activeCategoryName
+        ? `Shop ${activeCategoryName} at HR’s Hub – premium women’s fashion with flat PKR 300 nationwide delivery across Pakistan. Easy 50/50 payment.`
+        : 'Explore HR’s Hub collection of women’s heels, handbags, suits, bangles, hijabs, jewelry, makeup & accessories. Flat PKR 300 delivery across Pakistan.',
+    158,
+  )
+  const seoImage = activeCategoryObj?.random_product_image || activeCategoryObj?.image || DEFAULT_OG_IMAGE
+  const seoRobots = isIndexable
+    ? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+    : 'noindex, follow'
+  const seoSchemas = [
+    breadcrumbSchema([
+      { name: 'Home', path: '/' },
+      { name: 'Shop', path: '/shop' },
+      ...(activeCategoryName ? [{ name: activeCategoryName, path: seoPath }] : []),
+    ]),
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: seoTitle,
+      description: seoDescription,
+      url: absoluteUrl(seoPath),
+      isPartOf: websiteRef,
+      ...(items.length > 0
+        ? {
+            mainEntity: {
+              '@type': 'ItemList',
+              numberOfItems: total,
+              itemListElement: items.slice(0, 24).map((product, index) => ({
+                '@type': 'ListItem',
+                position: index + 1,
+                url: absoluteUrl(`/shop/${product.slug}`),
+                name: product.name,
+              })),
+            },
+          }
+        : {}),
+    },
+  ]
+
   const panelProps = {
     catList, activeParent, activeChild, expandedCat, setExpandedCat,
     onSelectParent: selectParent, onSelectChild: selectChild, onClearCategories: clearCategories,
@@ -440,6 +508,14 @@ export default function Shop() {
 
   return (
     <div>
+      <Seo
+        title={seoTitle}
+        description={seoDescription}
+        path={seoPath}
+        image={seoImage}
+        robots={seoRobots}
+        schemas={seoSchemas}
+      />
       {/* Page header band */}
       <section className="relative overflow-hidden border-b border-line bg-alt">
         <div className="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-primary-300/25 blur-3xl dark:bg-primary-800/20" aria-hidden="true" />

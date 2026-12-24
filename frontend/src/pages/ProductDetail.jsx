@@ -8,13 +8,14 @@ import {
   HiOutlineArrowLeft, HiHeart, HiOutlineHeart, HiOutlineLightningBolt, HiOutlineSparkles, HiOutlineChat,
 } from 'react-icons/hi'
 import toast from 'react-hot-toast'
-import { Helmet } from 'react-helmet-async'
 import { fetchProduct, clearCurrent } from '../store/productSlice'
 import { addToCart } from '../store/cartSlice'
 import { toggleWishlist } from '../store/wishlistSlice'
 import api from '../utils/api'
 import { trackViewContent, trackAddToCart } from '../utils/tiktok'
 import ProductCard from '../components/product/ProductCard'
+import Seo from '../components/seo/Seo'
+import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL, absoluteUrl, breadcrumbSchema, truncate } from '../utils/seo'
 
 const ATTRIBUTE_LABELS = {
   sizes: 'Sizes', heel_type: 'Heel Type', heel_height: 'Heel Height', material: 'Material',
@@ -107,6 +108,8 @@ export default function ProductDetail() {
   /* ------------------------------- loading ------------------------------- */
   if (currentLoading || (!product && slug)) {
     return (
+      <>
+      <Seo title="Loading Product – HR’s Hub" robots="noindex, follow" />
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
         <div className="skeleton mb-6 h-4 w-64" />
         <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
@@ -129,12 +132,19 @@ export default function ProductDetail() {
           </div>
         </div>
       </div>
+      </>
     )
   }
 
   /* ------------------------------ not found ------------------------------ */
   if (!product) {
     return (
+      <>
+      <Seo
+        title="Product Not Found – HR’s Hub"
+        description="The piece you’re looking for is no longer available. Explore our latest women’s fashion collection at HR’s Hub."
+        robots="noindex, follow"
+      />
       <div className="mx-auto flex max-w-xl flex-col items-center px-4 py-24 text-center">
         <span className="grid h-20 w-20 place-items-center rounded-full bg-primary-50 text-primary-500 dark:bg-primary-950/50">
           <HiOutlineSparkles size={36} />
@@ -143,6 +153,7 @@ export default function ProductDetail() {
         <p className="mt-3 text-sm text-ink-soft">The piece you’re looking for may have moved or is no longer available.</p>
         <Link to="/shop" className="btn-primary mt-7"><HiOutlineArrowLeft size={17} /> Back to Shop</Link>
       </div>
+      </>
     )
   }
 
@@ -256,12 +267,99 @@ export default function ProductDetail() {
   const avgRating = Number(product.average_rating || 0)
   const reviewCount = approvedReviews.length || product.review_count || 0
 
+  /* ------------------------------ SEO meta ------------------------------ */
+  const canonicalPath = `/shop/${product.slug}`
+  const productUrl = absoluteUrl(canonicalPath)
+  const primaryImage = images[0]?.image || product.primary_image || DEFAULT_OG_IMAGE
+  const finalPrice = product.has_discount ? Number(product.discount_price) : Number(product.price)
+  const seoTitle = product.meta_title || `${product.name} – Buy Online in Pakistan | HR’s Hub`
+  const seoDescription = truncate(
+    product.meta_description ||
+      product.short_description ||
+      product.description ||
+      `Shop ${product.name} at HR’s Hub – premium women’s fashion with nationwide delivery in Pakistan.`,
+    158,
+  )
+  const availability = isComing
+    ? 'https://schema.org/PreOrder'
+    : !inStock
+      ? 'https://schema.org/OutOfStock'
+      : 'https://schema.org/InStock'
+  const schemaImages = [...new Set(
+    [...images.map((img) => img.image), product.primary_image].filter(Boolean).map(absoluteUrl),
+  )]
+  const productSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    '@id': `${productUrl}#product`,
+    name: product.name,
+    url: productUrl,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': productUrl },
+    description: product.description || product.short_description || `Shop ${product.name} at HR’s Hub.`,
+    sku: product.slug,
+    ...(product.category_name ? { category: product.category_name } : {}),
+    image: schemaImages.length > 0 ? schemaImages : [DEFAULT_OG_IMAGE],
+    brand: { '@type': 'Brand', name: SITE_NAME },
+    offers: {
+      '@type': 'Offer',
+      url: productUrl,
+      priceCurrency: 'PKR',
+      price: String(finalPrice),
+      availability,
+      itemCondition: 'https://schema.org/NewCondition',
+      seller: { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: SITE_NAME, url: SITE_URL },
+    },
+    ...(avgRating > 0 && reviewCount > 0
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: avgRating,
+            reviewCount,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
+    ...(approvedReviews.length > 0
+      ? {
+          review: approvedReviews.slice(0, 5).map((review) => ({
+            '@type': 'Review',
+            author: { '@type': 'Person', name: review.customer_name || 'Verified Customer' },
+            ...(review.created_at ? { datePublished: String(review.created_at).slice(0, 10) } : {}),
+            reviewBody: review.comment,
+            reviewRating: {
+              '@type': 'Rating',
+              ratingValue: review.rating,
+              bestRating: 5,
+              worstRating: 1,
+            },
+          })),
+        }
+      : {}),
+  }
+  const seoSchemas = [
+    productSchema,
+    breadcrumbSchema([
+      { name: 'Home', path: '/' },
+      { name: 'Shop', path: '/shop' },
+      ...(product.category_name
+        ? [{ name: product.category_name, path: product.category ? `/shop?category=${product.category}` : '/shop' }]
+        : []),
+      { name: product.name, path: canonicalPath },
+    ]),
+  ]
+
   return (
     <>
-      <Helmet>
-        <title>{product.meta_title || `${product.name} – HR’s Hub`}</title>
-        <meta name="description" content={product.meta_description || product.short_description || `Shop ${product.name} at HR’s Hub – premium women’s fashion with nationwide delivery in Pakistan.`} />
-      </Helmet>
+      <Seo
+        title={seoTitle}
+        description={seoDescription}
+        path={canonicalPath}
+        image={primaryImage}
+        type="product"
+        robots={product.is_active === false ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'}
+        schemas={seoSchemas}
+      />
 
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
         {/* Breadcrumb */}
@@ -272,7 +370,7 @@ export default function ProductDetail() {
           {product.category_name && (
             <>
               <HiOutlineChevronRight size={12} />
-              <Link to={`/shop?search=${encodeURIComponent(product.category_name)}`} className="transition-colors hover:text-primary-600">{product.category_name}</Link>
+              <Link to={product.category ? `/shop?category=${product.category}` : '/shop'} className="transition-colors hover:text-primary-600">{product.category_name}</Link>
             </>
           )}
           <HiOutlineChevronRight size={12} />
@@ -292,6 +390,7 @@ export default function ProductDetail() {
                 <img
                   src={images[activeImage].image}
                   alt={images[activeImage].alt_text || product.name}
+                  fetchpriority="high"
                   className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.07]"
                 />
               ) : (

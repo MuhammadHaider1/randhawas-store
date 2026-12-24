@@ -11,6 +11,7 @@ import { register } from '../store/authSlice'
 import Logo from '../components/ui/Logo'
 import PasswordToggle from '../components/ui/PasswordToggle'
 import { validateEmail } from '../utils/emailValidation'
+import Seo from '../components/seo/Seo'
 
 const FIELDS = [
   { name: 'username', label: 'Username *', type: 'text', icon: HiOutlineUser, placeholder: 'Choose a username', required: true, span: true },
@@ -60,6 +61,7 @@ export default function Register() {
 
   return (
     <div className="relative flex min-h-[80vh] items-center justify-center overflow-hidden px-4 py-14">
+      <Seo title="Create Account – HR’s Hub" robots="noindex, nofollow" />
       <div className="pointer-events-none absolute -right-24 top-10 h-72 w-72 rounded-full bg-primary-300/30 blur-3xl dark:bg-primary-900/25" aria-hidden="true" />
       <div className="pointer-events-none absolute -left-20 bottom-0 h-72 w-72 rounded-full bg-luxury-gold/20 blur-3xl" aria-hidden="true" />
 

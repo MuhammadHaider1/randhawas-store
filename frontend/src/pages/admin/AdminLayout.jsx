@@ -10,6 +10,7 @@ import {
 import { logout } from '../../store/authSlice'
 import { LogoMark } from '../../components/ui/Logo'
 import ThemeSwitcher from '../../components/ui/ThemeSwitcher'
+import Seo from '../../components/seo/Seo'
 
 const navItems = [
   { to: '/admin', label: 'Dashboard', icon: HiChartBar, end: true, description: 'Atelier overview' },
@@ -30,6 +31,7 @@ const pageNames = {
 function AdminSplash() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
+      <Seo title="Admin Dashboard – HR’s Hub" robots="noindex, nofollow" />
       <div className="flex flex-col items-center gap-4 text-center">
         <LogoMark size="lg" />
         <p className="font-serif text-2xl font-semibold text-ink">Opening the Atelier</p>
@@ -68,6 +70,7 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
+      <Seo title="Admin Dashboard – HR’s Hub" robots="noindex, nofollow" />
       {/* Mobile backdrop */}
       <AnimatePresence>
         {sidebarOpen && (

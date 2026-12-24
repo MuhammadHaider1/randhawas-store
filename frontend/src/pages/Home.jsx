@@ -1,4 +1,3 @@
-import { Helmet } from 'react-helmet-async'
 import { useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
@@ -8,6 +7,8 @@ import {
 } from 'react-icons/hi'
 import ProductCard from '../components/product/ProductCard'
 import CategoryCard from '../components/product/CategoryCard'
+import Seo from '../components/seo/Seo'
+import { DEFAULT_OG_IMAGE, SITE_URL, organizationRef, websiteRef } from '../utils/seo'
 
 const fadeUp = {
   hidden: { opacity: 0, y: 28 },
@@ -72,12 +73,24 @@ export default function Home() {
 
   return (
     <div className="overflow-hidden">
-      <Helmet>
-        <title>HR’s Hub – Premium Women’s Fashion Pakistan | Heels, Bangles, Hijabs, Makeup</title>
-        <meta name="description" content="Shop premium women's fashion in Pakistan – heels, handbags, suits, bangles, hijabs, jewelry, makeup & more. Flat PKR 300 shipping nationwide." />
-        <meta property="og:title" content="HR’s Hub – Premium Women’s Fashion" />
-        <meta property="og:description" content="Premium women's fashion: heels, handbags, suits, bangles, hijabs, jewelry & makeup. Shop now." />
-      </Helmet>
+      <Seo
+        title="HR’s Hub – Premium Women’s Fashion Pakistan | Heels, Bangles, Hijabs, Makeup"
+        description="Shop premium women’s fashion in Pakistan – heels, handbags, suits, shalwar kameez, bangles, hijabs, jewelry, makeup & accessories. Flat PKR 300 delivery nationwide."
+        path="/"
+        image={DEFAULT_OG_IMAGE}
+        schemas={{
+          '@context': 'https://schema.org',
+          '@type': 'WebPage',
+          '@id': `${SITE_URL}/#webpage`,
+          url: `${SITE_URL}/`,
+          name: 'HR’s Hub – Premium Women’s Fashion Pakistan',
+          description: 'Shop premium women’s fashion in Pakistan – heels, handbags, suits, bangles, hijabs, jewelry, makeup & accessories with nationwide delivery.',
+          inLanguage: 'en-PK',
+          isPartOf: websiteRef,
+          about: organizationRef,
+          primaryImageOfPage: { '@type': 'ImageObject', url: DEFAULT_OG_IMAGE, width: 1200, height: 630 },
+        }}
+      />
 
       {/* ============================== HERO ============================== */}
       <section className="relative isolate overflow-hidden bg-canvas">

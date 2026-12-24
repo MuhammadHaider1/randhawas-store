@@ -3,7 +3,6 @@ import { useDispatch, useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import toast from 'react-hot-toast'
-import { Helmet } from 'react-helmet-async'
 import {
   HiOutlineUser, HiOutlineMail, HiOutlinePhone, HiOutlineSave,
   HiOutlineChatAlt2, HiOutlineIdentification, HiOutlineSparkles, HiOutlineHeart,
@@ -11,6 +10,7 @@ import {
 import api from '../utils/api'
 import { validateEmail } from '../utils/emailValidation'
 import { fetchMe } from '../store/authSlice'
+import Seo from '../components/seo/Seo'
 
 export default function Profile() {
   const dispatch = useDispatch()
@@ -65,7 +65,7 @@ export default function Profile() {
 
   return (
     <>
-      <Helmet><title>My Profile – HR’s Hub</title></Helmet>
+      <Seo title="My Profile – HR’s Hub" robots="noindex, nofollow" />
       <div className="relative overflow-hidden">
         <div className="pointer-events-none absolute right-0 top-0 h-72 w-72 rounded-full bg-primary-300/25 blur-3xl dark:bg-primary-900/20" aria-hidden="true" />
         <div className="relative mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:py-14">

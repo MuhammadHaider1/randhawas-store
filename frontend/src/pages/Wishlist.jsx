@@ -2,13 +2,13 @@ import { useDispatch, useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
-import { Helmet } from 'react-helmet-async'
 import {
   HiOutlineHeart, HiOutlineShoppingBag, HiOutlineTrash, HiOutlineArrowRight,
   HiOutlineSparkles, HiOutlineClock,
 } from 'react-icons/hi'
 import { removeFromWishlist, clearWishlist } from '../store/wishlistSlice'
 import { addToCart } from '../store/cartSlice'
+import Seo from '../components/seo/Seo'
 
 const fmt = (n) => Number(n || 0).toLocaleString('en-PK')
 
@@ -24,7 +24,7 @@ export default function Wishlist() {
 
   return (
     <>
-      <Helmet><title>My Wishlist – HR’s Hub</title></Helmet>
+      <Seo title="My Wishlist – HR’s Hub" robots="noindex, nofollow" />
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

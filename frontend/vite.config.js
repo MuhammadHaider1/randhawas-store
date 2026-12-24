@@ -17,7 +17,6 @@ export default defineConfig({
     proxy: {
       '/api': { target: 'https://haider67.pythonanywhere.com', changeOrigin: true, secure: true },
       '/media': { target: 'https://haider67.pythonanywhere.com', changeOrigin: true, secure: true },
-      '/sitemap.xml': { target: 'https://haider67.pythonanywhere.com', changeOrigin: true, secure: true },
     },
   },
 })

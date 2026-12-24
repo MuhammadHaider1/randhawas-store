@@ -10,6 +10,7 @@ import toast from 'react-hot-toast'
 import { clearCart } from '../store/cartSlice'
 import api from '../utils/api'
 import { trackPurchase } from '../utils/tiktok'
+import Seo from '../components/seo/Seo'
 
 const fmt = (n) => Number(n || 0).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
@@ -45,6 +46,7 @@ export default function OrderSuccess() {
 
   return (
     <div className="relative overflow-hidden px-4 py-14 sm:py-20">
+      <Seo title="Order Confirmed – HR’s Hub" robots="noindex, nofollow" />
       <div className="pointer-events-none absolute left-1/2 top-0 h-80 w-[42rem] -translate-x-1/2 rounded-full bg-primary-200/35 blur-3xl dark:bg-primary-900/20" aria-hidden="true" />
       <div className="relative mx-auto max-w-2xl">
         <motion.div initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="text-center">

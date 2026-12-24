@@ -7,6 +7,7 @@ import {
   HiOutlineTruck, HiOutlineShieldCheck, HiOutlineArrowRight, HiOutlineSparkles,
 } from 'react-icons/hi'
 import { removeFromCart, updateQuantity } from '../store/cartSlice'
+import Seo from '../components/seo/Seo'
 
 const money = (n) => Number(n || 0).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
@@ -21,6 +22,7 @@ export default function Cart() {
   if (items.length === 0) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-20 text-center sm:px-6 lg:py-28">
+        <Seo title="Shopping Bag – HR’s Hub" robots="noindex, nofollow" />
         <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
           <span className="mx-auto grid h-24 w-24 place-items-center rounded-full bg-primary-50 text-primary-500 dark:bg-primary-950/50 dark:text-primary-300">
             <HiOutlineShoppingBag size={42} />
@@ -44,6 +46,7 @@ export default function Cart() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+      <Seo title="Shopping Bag – HR’s Hub" robots="noindex, nofollow" />
       {/* Header */}
       <div className="mb-8">
         <nav className="flex items-center gap-2 text-xs font-semibold text-ink-faint" aria-label="Breadcrumb">
