@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useDispatch } from 'react-redux'
+import { useDispatch, useSelector } from 'react-redux'
 import { motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
 import {
@@ -9,7 +9,7 @@ import {
 } from 'react-icons/hi'
 import { respondToMessage } from '../../utils/chatEngine'
 import PandaMascot from '../ui/PandaMascot'
-import { addToCart } from '../../store/cartSlice'
+import { addToCart, getProductStock, getProductQuantityInCart } from '../../store/cartSlice'
 
 const WELCOME = {
   id: 'welcome',
@@ -25,7 +25,8 @@ function ProductSuggestion({ product, onAdd }) {
   const price = Number(product.discount_price || product.price)
   const oldPrice = Number(product.price)
   const coming = product.is_coming_soon
-  const soldOut = product.is_in_stock === false
+  const stock = getProductStock(product)
+  const soldOut = product.is_in_stock === false || (stock !== null && stock <= 0)
 
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface-2 p-2">
@@ -77,6 +78,7 @@ function ProductSuggestion({ product, onAdd }) {
 
 export default function ChatBot() {
   const dispatch = useDispatch()
+  const cartItems = useSelector((s) => s.cart.items)
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState([WELCOME])
   const [input, setInput] = useState('')
@@ -141,6 +143,14 @@ export default function ChatBot() {
   }
 
   const handleAdd = (product) => {
+    const stock = getProductStock(product)
+    const inCartQty = getProductQuantityInCart(cartItems, product.id)
+    if (stock !== null && inCartQty + 1 > stock) {
+      toast.error(inCartQty > 0
+        ? `Only ${stock} in stock — you already have ${inCartQty} in your bag.`
+        : `${product.name} is out of stock.`)
+      return
+    }
     dispatch(addToCart({ product, quantity: 1 }))
     toast.success(`${product.name} added to bag!`)
   }

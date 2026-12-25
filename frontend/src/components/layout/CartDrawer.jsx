@@ -2,6 +2,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useSelector, useDispatch } from 'react-redux'
 import { Link } from 'react-router-dom'
 import { HiOutlineX, HiMinus, HiPlus, HiOutlineTrash, HiOutlineShoppingBag, HiOutlineTruck, HiOutlineArrowRight } from 'react-icons/hi'
+import toast from 'react-hot-toast'
 import { removeFromCart, updateQuantity } from '../../store/cartSlice'
 
 export default function CartDrawer({ isOpen, onClose }) {
@@ -58,6 +59,9 @@ export default function CartDrawer({ isOpen, onClose }) {
                 <div className="flex-1 space-y-3 overflow-y-auto px-5 py-5">
                   {items.map((item) => {
                     const unit = Number(item.discountPrice || item.price)
+                    const stock = item.stock === null || item.stock === undefined ? null : Math.max(0, Math.floor(Number(item.stock)))
+                    const productQty = items.reduce((sum, i) => (i.product === item.product ? sum + i.quantity : sum), 0)
+                    const atLimit = stock !== null && productQty >= stock
                     return (
                       <motion.div
                         key={item.cartKey}
@@ -89,25 +93,38 @@ export default function CartDrawer({ isOpen, onClose }) {
                               {[item.size && `Size ${item.size}`, item.color].filter(Boolean).join(' · ')}
                             </p>
                           )}
-                          <div className="mt-2.5 flex items-center justify-between">
-                            <div className="flex items-center rounded-full border border-line bg-surface">
-                              <button
-                                type="button"
-                                onClick={() => dispatch(updateQuantity({ cartKey: item.cartKey, quantity: item.quantity - 1 }))}
-                                className="grid h-8 w-8 place-items-center rounded-l-full text-ink-soft transition-colors hover:bg-surface-2 hover:text-primary-600"
-                                aria-label="Decrease quantity"
-                              >
-                                <HiMinus size={13} />
-                              </button>
-                              <span className="w-7 text-center text-sm font-semibold text-ink">{item.quantity}</span>
-                              <button
-                                type="button"
-                                onClick={() => dispatch(updateQuantity({ cartKey: item.cartKey, quantity: item.quantity + 1 }))}
-                                className="grid h-8 w-8 place-items-center rounded-r-full text-ink-soft transition-colors hover:bg-surface-2 hover:text-primary-600"
-                                aria-label="Increase quantity"
-                              >
-                                <HiPlus size={13} />
-                              </button>
+                          <div className="mt-2.5 flex items-end justify-between gap-2">
+                            <div>
+                              <div className="flex items-center rounded-full border border-line bg-surface">
+                                <button
+                                  type="button"
+                                  onClick={() => dispatch(updateQuantity({ cartKey: item.cartKey, quantity: item.quantity - 1 }))}
+                                  className="grid h-8 w-8 place-items-center rounded-l-full text-ink-soft transition-colors hover:bg-surface-2 hover:text-primary-600"
+                                  aria-label="Decrease quantity"
+                                >
+                                  <HiMinus size={13} />
+                                </button>
+                                <span className="w-7 text-center text-sm font-semibold text-ink">{item.quantity}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (atLimit) {
+                                      toast.error(`Only ${stock} in stock for ${item.name}.`)
+                                      return
+                                    }
+                                    dispatch(updateQuantity({ cartKey: item.cartKey, quantity: item.quantity + 1 }))
+                                  }}
+                                  className="grid h-8 w-8 place-items-center rounded-r-full text-ink-soft transition-colors hover:bg-surface-2 hover:text-primary-600"
+                                  aria-label="Increase quantity"
+                                >
+                                  <HiPlus size={13} />
+                                </button>
+                              </div>
+                              {stock !== null && (stock <= 5 || atLimit) && (
+                                <p className={`mt-1 text-[10px] font-semibold ${atLimit ? 'text-red-500' : 'text-amber-600 dark:text-amber-400'}`}>
+                                  {atLimit ? `Max stock reached (${stock})` : `Only ${stock} in stock`}
+                                </p>
+                              )}
                             </div>
                             <p className="text-sm font-bold text-ink">PKR {(unit * item.quantity).toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</p>
                           </div>

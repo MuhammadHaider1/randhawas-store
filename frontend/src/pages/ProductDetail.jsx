@@ -9,7 +9,7 @@ import {
 } from 'react-icons/hi'
 import toast from 'react-hot-toast'
 import { fetchProduct, clearCurrent } from '../store/productSlice'
-import { addToCart } from '../store/cartSlice'
+import { addToCart, getProductStock, getProductQuantityInCart } from '../store/cartSlice'
 import { toggleWishlist } from '../store/wishlistSlice'
 import api from '../utils/api'
 import { trackViewContent, trackAddToCart } from '../utils/tiktok'
@@ -31,6 +31,7 @@ export default function ProductDetail() {
   const navigate = useNavigate()
   const { current: product, currentLoading } = useSelector((s) => s.products)
   const wishlisted = useSelector((s) => (product ? s.wishlist.items.some((i) => i.id === product.id) : false))
+  const inCartQty = useSelector((s) => (product ? getProductQuantityInCart(s.cart.items, product.id) : 0))
 
   const [selectedSize, setSelectedSize] = useState('')
   const [selectedColor, setSelectedColor] = useState('')
@@ -162,7 +163,10 @@ export default function ProductDetail() {
   const colors = product.colors || []
   const approvedReviews = (product.reviews || []).filter((r) => r.is_approved !== false)
   const isComing = product.is_coming_soon
-  const inStock = product.is_in_stock !== false && !isComing
+  const stock = getProductStock(product)
+  const inStock = product.is_in_stock !== false && !isComing && (stock === null || stock > 0)
+  const remainingStock = stock === null ? null : Math.max(0, stock - inCartQty)
+  const maxSelectable = remainingStock === null ? null : Math.max(1, remainingStock)
   const discountAmount = product.has_discount ? Number(product.price) - Number(product.discount_price) : 0
 
   const normalizedForWishlist = {
@@ -183,15 +187,34 @@ export default function ProductDetail() {
     trackAddToCart({ id: product.id, name: product.name, price: finalPrice, quantity })
   }
 
+  const validateStock = () => {
+    if (!inStock) {
+      toast.error(isComing ? `${product.name} is coming soon.` : `${product.name} is out of stock.`)
+      return false
+    }
+    if (stock !== null && inCartQty + quantity > stock) {
+      const remaining = Math.max(0, stock - inCartQty)
+      toast.error(remaining <= 0
+        ? `Only ${stock} in stock — you already have ${inCartQty} in your bag.`
+        : `Only ${remaining} more can be added — ${stock} in stock.`)
+      return false
+    }
+    return true
+  }
+
   const handleAdd = () => {
+    if (!validateStock()) return
     dispatch(addToCart(buildCartPayload()))
     trackAdd()
+    setQuantity(1)
     toast.success('Added to bag!')
   }
 
   const handleBuyNow = () => {
+    if (!validateStock()) return
     dispatch(addToCart(buildCartPayload()))
     trackAdd()
+    setQuantity(1)
     navigate('/checkout')
   }
 
@@ -602,7 +625,15 @@ export default function ProductDetail() {
                       <span className="w-9 text-center text-sm font-bold text-ink">{quantity}</span>
                       <button
                         type="button"
-                        onClick={() => setQuantity(quantity + 1)}
+                        onClick={() => {
+                          if (maxSelectable !== null && quantity >= maxSelectable) {
+                            if (stock === 0) toast.error(`${product.name} is out of stock.`)
+                            else if (remainingStock === 0) toast.error(`Only ${stock} in stock — you already have ${inCartQty} in your bag.`)
+                            else toast.error(`Only ${stock} in stock.`)
+                            return
+                          }
+                          setQuantity(quantity + 1)
+                        }}
                         className="grid h-11 w-11 place-items-center rounded-r-full text-ink-soft transition-colors hover:bg-surface-2 hover:text-primary-600"
                         aria-label="Increase quantity"
                       >
@@ -611,16 +642,16 @@ export default function ProductDetail() {
                     </div>
                   </div>
                   <div className="text-right">
-                    {product.is_in_stock ? (
-                      product.stock_count > 0 && product.stock_count <= 5 ? (
-                        <p className="text-xs font-bold text-amber-600 dark:text-amber-400">Only {product.stock_count} left in stock</p>
+                    {inStock ? (
+                      stock !== null && stock <= 5 ? (
+                        <p className="text-xs font-bold text-amber-600 dark:text-amber-400">Only {stock} left in stock</p>
                       ) : (
                         <p className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
                           <span className="h-2 w-2 rounded-full bg-emerald-500" /> In stock — ready to order
                         </p>
                       )
                     ) : (
-                      <p className="text-xs font-bold text-red-500">Out of stock</p>
+                      <p className="text-xs font-bold text-red-500">{isComing ? 'Coming Soon' : 'Out of stock'}</p>
                     )}
                   </div>
                 </div>
@@ -630,15 +661,15 @@ export default function ProductDetail() {
                   <button
                     type="button"
                     onClick={handleAdd}
-                    disabled={!product.is_in_stock}
+                    disabled={!inStock}
                     className="btn-primary w-full !py-4 text-[15px]"
                   >
-                    <HiOutlineShoppingBag size={20} /> {product.is_in_stock ? 'Add to Bag' : 'Out of Stock'}
+                    <HiOutlineShoppingBag size={20} /> {inStock ? 'Add to Bag' : isComing ? 'Coming Soon' : 'Out of Stock'}
                   </button>
                   <button
                     type="button"
                     onClick={handleBuyNow}
-                    disabled={!product.is_in_stock}
+                    disabled={!inStock}
                     className="btn-outline w-full !py-4 text-[15px] disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <HiOutlineLightningBolt size={20} /> Buy It Now

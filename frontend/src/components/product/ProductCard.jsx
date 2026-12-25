@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { useDispatch, useSelector } from 'react-redux'
 import toast from 'react-hot-toast'
 import { HiOutlineShoppingBag, HiHeart, HiOutlineHeart, HiOutlineClock } from 'react-icons/hi'
-import { addToCart } from '../../store/cartSlice'
+import { addToCart, getProductStock, getProductQuantityInCart } from '../../store/cartSlice'
 import { toggleWishlist } from '../../store/wishlistSlice'
 
 const fmt = (n) => Number(n || 0).toLocaleString('en-PK')
@@ -11,8 +11,10 @@ const fmt = (n) => Number(n || 0).toLocaleString('en-PK')
 export default function ProductCard({ product, index = 0 }) {
   const dispatch = useDispatch()
   const isComing = product.is_coming_soon
-  const soldOut = product.is_in_stock === false
+  const stock = getProductStock(product)
+  const soldOut = product.is_in_stock === false || (stock !== null && stock <= 0)
   const wishlisted = useSelector((s) => s.wishlist.items.some((i) => i.id === product.id))
+  const inCartQty = useSelector((s) => getProductQuantityInCart(s.cart.items, product.id))
 
   const isNew = !isComing && !!product.created_at &&
     (Date.now() - new Date(product.created_at).getTime()) < 1000 * 60 * 60 * 24 * 45
@@ -21,6 +23,15 @@ export default function ProductCard({ product, index = 0 }) {
     e.preventDefault()
     e.stopPropagation()
     if (isComing || soldOut) return
+    if (stock !== null) {
+      const remaining = Math.max(0, stock - inCartQty)
+      if (remaining <= 0) {
+        toast.error(inCartQty > 0
+          ? `Only ${stock} in stock — you already have ${inCartQty} in your bag.`
+          : `${product.name} is out of stock.`)
+        return
+      }
+    }
     dispatch(addToCart({ product, quantity: 1 }))
     toast.success('Added to bag!')
   }
@@ -144,6 +155,11 @@ export default function ProductCard({ product, index = 0 }) {
               </div>
             ) : (
               <span className="text-[15px] font-bold text-ink">PKR {fmt(product.price)}</span>
+            )}
+            {stock !== null && stock > 0 && stock <= 5 && (
+              <p className="mt-1 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                Only {stock} left in stock
+              </p>
             )}
             {product.sold_count > 0 && (
               <p className="mt-1 text-[11px] font-medium text-ink-faint">{product.sold_count} {product.sold_count === 1 ? 'piece' : 'pieces'} sold</p>

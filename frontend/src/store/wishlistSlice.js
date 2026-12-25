@@ -28,6 +28,7 @@ const snapshot = (product) => ({
   category_name: product.category_name || '',
   is_coming_soon: !!product.is_coming_soon,
   is_in_stock: product.is_in_stock !== false,
+  stock_count: product.stock_count ?? null,
 })
 
 const wishlistSlice = createSlice({

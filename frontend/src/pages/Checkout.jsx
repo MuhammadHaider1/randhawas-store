@@ -19,6 +19,46 @@ const paymentMethods = [
 
 const money = (n) => Number(n || 0).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
+const findStockIssue = (items) => {
+  const totals = new Map()
+  const sample = new Map()
+  items.forEach((item) => {
+    if (item.product == null) return
+    totals.set(item.product, (totals.get(item.product) || 0) + Number(item.quantity || 0))
+    if (!sample.has(item.product)) sample.set(item.product, item)
+  })
+  for (const [productId, quantity] of totals.entries()) {
+    const item = sample.get(productId)
+    if (item.stock === null || item.stock === undefined) continue
+    const stock = Math.max(0, Math.floor(Number(item.stock)))
+    if (Number.isFinite(stock) && quantity > stock) {
+      return { name: item.name, stock, quantity }
+    }
+  }
+  return null
+}
+
+const firstApiError = (data) => {
+  if (!data) return ''
+  if (typeof data === 'string') return data
+  if (Array.isArray(data)) {
+    for (const value of data) {
+      const message = firstApiError(value)
+      if (message) return message
+    }
+    return ''
+  }
+  if (typeof data === 'object') {
+    if (data.detail) return firstApiError(data.detail)
+    if (data.error) return firstApiError(data.error)
+    for (const value of Object.values(data)) {
+      const message = firstApiError(value)
+      if (message) return message
+    }
+  }
+  return ''
+}
+
 export default function Checkout() {
   const { items, total } = useSelector((s) => s.cart)
   const { user } = useSelector((s) => s.auth)
@@ -59,6 +99,7 @@ export default function Checkout() {
   const totalDiscount = productDiscount
   const advanceAmount = (orderTotal * 0.5).toFixed(2)
   const remainingAmount = (orderTotal * 0.5).toFixed(2)
+  const stockIssue = findStockIssue(items)
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
 
@@ -76,6 +117,11 @@ export default function Checkout() {
       return toast.error('Please fill in all required fields')
     }
     if (items.length === 0) return toast.error('Your cart is empty')
+    if (stockIssue) {
+      return toast.error(stockIssue.stock <= 0
+        ? `${stockIssue.name} is out of stock. Please update your bag.`
+        : `Only ${stockIssue.stock} in stock for ${stockIssue.name}. Please update your bag.`)
+    }
     if (!receiptFile) {
       return toast.error('Please upload payment receipt')
     }
@@ -105,7 +151,7 @@ export default function Checkout() {
       })
       navigate(`/order-success/${data.order_id}`)
     } catch (err) {
-      toast.error(err.response?.data?.detail || 'Order failed. Please try again.')
+      toast.error(firstApiError(err.response?.data) || 'Order failed. Please try again.')
     } finally { setLoading(false) }
   }
 
@@ -353,6 +399,15 @@ export default function Checkout() {
               <h2 className="font-serif text-xl font-semibold text-ink">Order Summary</h2>
               <Link to="/cart" className="text-xs font-semibold text-primary-600 hover:underline dark:text-primary-400">Edit bag</Link>
             </div>
+
+            {stockIssue && (
+              <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-semibold text-red-600 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+                {stockIssue.stock <= 0
+                  ? `${stockIssue.name} is out of stock.`
+                  : `Only ${stockIssue.stock} in stock for ${stockIssue.name}.`}{' '}
+                <Link to="/cart" className="underline">Update your bag</Link>
+              </p>
+            )}
 
             <div className="max-h-72 space-y-3 overflow-y-auto pr-1 no-scrollbar">
               {items.map((item) => (

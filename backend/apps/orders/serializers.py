@@ -6,6 +6,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
     product = serializers.PrimaryKeyRelatedField(
         queryset=Product.objects.all(), required=False, allow_null=True
     )
+    quantity = serializers.IntegerField(min_value=1, required=False, default=1)
     product_image = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     size = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     color = serializers.CharField(required=False, allow_blank=True, allow_null=True)
@@ -32,6 +33,48 @@ class OrderSerializer(serializers.ModelSerializer):
 
     def validate_customer_email(self, value):
         return str(value or '').strip().lower()
+
+    def validate_items(self, items):
+        if not items:
+            raise serializers.ValidationError('Your order has no items.')
+
+        # A product can appear on multiple lines (different size/color), so
+        # check the combined quantity against the current stock count.
+        requested = {}
+        products = {}
+        for item in items:
+            product = item.get('product')
+            quantity = item.get('quantity') or 0
+            if not product:
+                continue
+            requested[product.pk] = requested.get(product.pk, 0) + quantity
+            products[product.pk] = product
+
+        errors = []
+        for pk, quantity in requested.items():
+            product = products[pk]
+            if not product.is_active:
+                errors.append(f'{product.name} is no longer available.')
+                continue
+            if not product.is_in_stock:
+                errors.append(f'{product.name} is out of stock.')
+                continue
+            if product.is_coming_soon:
+                errors.append(f'{product.name} is coming soon and cannot be ordered yet.')
+                continue
+            available = max(0, int(product.stock_count or 0))
+            if quantity > available:
+                if available <= 0:
+                    errors.append(f'{product.name} is out of stock.')
+                else:
+                    errors.append(
+                        f'Only {available} left in stock for {product.name} '
+                        f'(requested {quantity}).'
+                    )
+
+        if errors:
+            raise serializers.ValidationError(errors)
+        return items
 
     def create(self, validated_data):
         items_data = validated_data.pop('items')

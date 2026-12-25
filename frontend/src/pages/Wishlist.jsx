@@ -7,7 +7,7 @@ import {
   HiOutlineSparkles, HiOutlineClock,
 } from 'react-icons/hi'
 import { removeFromWishlist, clearWishlist } from '../store/wishlistSlice'
-import { addToCart } from '../store/cartSlice'
+import { addToCart, getProductStock, getProductQuantityInCart } from '../store/cartSlice'
 import Seo from '../components/seo/Seo'
 
 const fmt = (n) => Number(n || 0).toLocaleString('en-PK')
@@ -15,8 +15,17 @@ const fmt = (n) => Number(n || 0).toLocaleString('en-PK')
 export default function Wishlist() {
   const dispatch = useDispatch()
   const { items } = useSelector((s) => s.wishlist)
+  const cartItems = useSelector((s) => s.cart.items)
 
   const moveToBag = (item) => {
+    const stock = getProductStock(item)
+    const inCartQty = getProductQuantityInCart(cartItems, item.id)
+    if (stock !== null && inCartQty + 1 > stock) {
+      toast.error(inCartQty > 0
+        ? `Only ${stock} in stock — you already have ${inCartQty} in your bag.`
+        : `${item.name} is out of stock.`)
+      return
+    }
     dispatch(addToCart({ product: item, quantity: 1 }))
     dispatch(removeFromWishlist(item.id))
     toast.success(`${item.name} added to bag!`)
@@ -69,7 +78,8 @@ export default function Wishlist() {
             <AnimatePresence initial={false}>
               {items.map((item, i) => {
                 const coming = item.is_coming_soon
-                const soldOut = item.is_in_stock === false
+                const stock = getProductStock(item)
+                const soldOut = item.is_in_stock === false || (stock !== null && stock <= 0)
                 const price = Number(item.discount_price || item.price)
                 const oldPrice = Number(item.price)
                 return (

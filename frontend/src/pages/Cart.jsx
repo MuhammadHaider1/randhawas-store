@@ -72,6 +72,9 @@ export default function Cart() {
           <AnimatePresence initial={false}>
             {items.map((item) => {
               const unit = Number(item.discountPrice || item.price)
+              const stock = item.stock === null || item.stock === undefined ? null : Math.max(0, Math.floor(Number(item.stock)))
+              const productQty = items.reduce((sum, i) => (i.product === item.product ? sum + i.quantity : sum), 0)
+              const atLimit = stock !== null && productQty >= stock
               return (
                 <motion.div
                   key={item.cartKey}
@@ -130,25 +133,38 @@ export default function Cart() {
                       </button>
                     </div>
 
-                    <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
-                      <div className="inline-flex items-center rounded-full border border-line bg-surface-2">
-                        <button
-                          type="button"
-                          onClick={() => dispatch(updateQuantity({ cartKey: item.cartKey, quantity: item.quantity - 1 }))}
-                          className="grid h-9 w-9 place-items-center rounded-l-full text-ink-soft transition-colors hover:bg-surface hover:text-primary-600"
-                          aria-label="Decrease quantity"
-                        >
-                          {item.quantity === 1 ? <HiOutlineTrash size={14} /> : <HiMinus size={14} />}
-                        </button>
-                        <span className="w-8 text-center text-sm font-bold text-ink">{item.quantity}</span>
-                        <button
-                          type="button"
-                          onClick={() => dispatch(updateQuantity({ cartKey: item.cartKey, quantity: item.quantity + 1 }))}
-                          className="grid h-9 w-9 place-items-center rounded-r-full text-ink-soft transition-colors hover:bg-surface hover:text-primary-600"
-                          aria-label="Increase quantity"
-                        >
-                          <HiPlus size={14} />
-                        </button>
+                    <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-4">
+                      <div>
+                        <div className="inline-flex items-center rounded-full border border-line bg-surface-2">
+                          <button
+                            type="button"
+                            onClick={() => dispatch(updateQuantity({ cartKey: item.cartKey, quantity: item.quantity - 1 }))}
+                            className="grid h-9 w-9 place-items-center rounded-l-full text-ink-soft transition-colors hover:bg-surface hover:text-primary-600"
+                            aria-label="Decrease quantity"
+                          >
+                            {item.quantity === 1 ? <HiOutlineTrash size={14} /> : <HiMinus size={14} />}
+                          </button>
+                          <span className="w-8 text-center text-sm font-bold text-ink">{item.quantity}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (atLimit) {
+                                toast.error(`Only ${stock} in stock for ${item.name}.`)
+                                return
+                              }
+                              dispatch(updateQuantity({ cartKey: item.cartKey, quantity: item.quantity + 1 }))
+                            }}
+                            className="grid h-9 w-9 place-items-center rounded-r-full text-ink-soft transition-colors hover:bg-surface hover:text-primary-600"
+                            aria-label="Increase quantity"
+                          >
+                            <HiPlus size={14} />
+                          </button>
+                        </div>
+                        {stock !== null && (stock <= 5 || atLimit) && (
+                          <p className={`mt-1.5 text-[11px] font-semibold ${atLimit ? 'text-red-500' : 'text-amber-600 dark:text-amber-400'}`}>
+                            {atLimit ? `Max stock reached (${stock})` : `Only ${stock} in stock`}
+                          </p>
+                        )}
                       </div>
                       <p className="text-base font-bold text-ink">PKR {money(unit * item.quantity)}</p>
                     </div>

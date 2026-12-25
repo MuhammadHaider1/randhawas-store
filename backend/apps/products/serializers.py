@@ -30,7 +30,8 @@ class ProductListSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'name', 'slug', 'sku', 'category_name', 'price', 'discount_percent',
             'discount_price', 'has_discount', 'primary_image', 'heel_type',
-            'heel_height', 'is_in_stock', 'is_featured', 'is_coming_soon', 'sold_count', 'created_at'
+            'heel_height', 'stock_count', 'is_in_stock', 'is_featured',
+            'is_coming_soon', 'sold_count', 'created_at'
         ]
 
     def get_primary_image(self, obj):
