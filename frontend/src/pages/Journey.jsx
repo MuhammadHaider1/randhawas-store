@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
@@ -25,6 +26,216 @@ import {
 const DREAMER_IMG = '/images/owner-journey/founder-dreamer.jpg'
 const BUILDER_IMG = '/images/owner-journey/founder-builder.jpg'
 const AMBITION_IMG = '/images/owner-journey/founder-ambition.jpg'
+
+const HERO_SLIDES = [
+  {
+    image: DREAMER_IMG,
+    alt: 'Draped mustard-gold and navy fabric with sunglasses against a soft sunset sky',
+    kicker: '01 — The Dreamer',
+    title: 'Eyes on the sky.',
+    caption: 'A heart full of ideas.',
+  },
+  {
+    image: BUILDER_IMG,
+    alt: 'Founder Hira Randhawa in a navy abaya and dusty-pink hijab taking a mirror photo inside a handbag boutique',
+    kicker: '02 — The Builder',
+    title: 'She showed up.',
+    caption: 'Every single day.',
+  },
+  {
+    image: AMBITION_IMG,
+    alt: 'Hira Randhawa seated on a stone bench in a sunlit courtyard wearing a navy abaya and royal-blue hijab beside a tan handbag',
+    kicker: '03 — The Achiever',
+    title: '21 and getting started.',
+    caption: 'Big dreams, real steps.',
+  },
+]
+
+function HeroGallery() {
+  const [active, setActive] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const touchStart = useRef(null)
+  const total = HERO_SLIDES.length
+
+  const go = useCallback(
+    (direction) => {
+      setActive((current) => (current + direction + total) % total)
+    },
+    [total],
+  )
+
+  useEffect(() => {
+    if (paused) return undefined
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return undefined
+    }
+    const timer = window.setInterval(() => {
+      setActive((current) => (current + 1) % total)
+    }, 4400)
+    return () => window.clearInterval(timer)
+  }, [paused, total])
+
+  const handleTouchStart = (event) => {
+    touchStart.current = event.touches[0].clientX
+  }
+
+  const handleTouchEnd = (event) => {
+    if (touchStart.current === null) return
+    const delta = event.changedTouches[0].clientX - touchStart.current
+    if (Math.abs(delta) > 42) go(delta > 0 ? -1 : 1)
+    touchStart.current = null
+  }
+
+  return (
+    <div
+      className="relative mx-auto w-full max-w-[500px]"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={() => setPaused(false)}
+    >
+      {/* Warm depth glow and slowly breathing gold frame */}
+      <div
+        className="pointer-events-none absolute inset-x-8 top-1/2 h-[70%] -translate-y-1/2 rounded-[2.5rem] bg-luxury-gold/15 blur-3xl"
+        aria-hidden="true"
+      />
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden="true">
+        <motion.div
+          className="h-[80%] w-[70%] rounded-[2.5rem] border border-luxury-gold/30"
+          animate={{ rotate: [0, 3.5, 0, -3.5, 0], scale: [1, 1.025, 1] }}
+          transition={{ duration: 13, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      </div>
+      <motion.span
+        className="pointer-events-none absolute right-1 top-1 z-40 hidden items-center gap-1.5 rounded-full border border-luxury-gold/35 bg-[#1C1917]/75 px-3 py-1.5 text-[8.5px] font-bold uppercase tracking-[0.2em] text-luxury-gold-soft shadow-card backdrop-blur-md sm:inline-flex"
+        animate={{ y: [0, -7, 0] }}
+        transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
+        aria-hidden="true"
+      >
+        <HiOutlineSparkles size={12} className="text-luxury-gold" /> 3 frames · 1 dream
+      </motion.span>
+
+      {/* 3D coverflow stage */}
+      <div
+        className="relative h-[430px] touch-pan-y sm:h-[560px] lg:h-[540px] xl:h-[600px]"
+        style={{ perspective: '1400px' }}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
+        <div
+          className="absolute inset-0 flex items-center justify-center"
+          style={{ transformStyle: 'preserve-3d' }}
+        >
+          {HERO_SLIDES.map((slide, index) => {
+            const offset = (index - active + total) % total
+            const position = offset === 0 ? 0 : offset === 1 ? 1 : -1
+            const isActive = position === 0
+
+            return (
+              <motion.figure
+                key={slide.kicker}
+                initial={false}
+                animate={{
+                  x: `${position * 39}%`,
+                  y: position === 0 ? 0 : 16,
+                  rotateY: position * -25,
+                  scale: isActive ? 1 : 0.8,
+                  opacity: isActive ? 1 : 0.62,
+                }}
+                whileHover={isActive ? { scale: 1.015 } : { opacity: 0.82, scale: 0.82 }}
+                transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+                onClick={() => !isActive && setActive(index)}
+                className={`absolute aspect-[9/16] w-[64%] overflow-hidden rounded-[1.75rem] border bg-white/5 shadow-card sm:w-[62%] ${
+                  isActive
+                    ? 'cursor-default border-luxury-gold/55'
+                    : 'cursor-pointer border-white/10'
+                }`}
+                style={{
+                  zIndex: isActive ? 30 : position === 1 ? 20 : 10,
+                  transformStyle: 'preserve-3d',
+                  backfaceVisibility: 'hidden',
+                }}
+                aria-hidden={!isActive}
+              >
+                <img
+                  src={slide.image}
+                  alt={slide.alt}
+                  fetchPriority="high"
+                  draggable={false}
+                  className="h-full w-full select-none object-cover object-center"
+                />
+                <div
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1C1917]/90 via-[#1C1917]/15 to-transparent"
+                  aria-hidden="true"
+                />
+                {isActive && (
+                  <motion.figcaption
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5, delay: 0.22, ease: 'easeOut' }}
+                    className="absolute inset-x-0 bottom-0 p-4 sm:p-6"
+                  >
+                    <span className="text-[8.5px] font-bold uppercase tracking-[0.22em] text-luxury-gold sm:text-[9.5px] sm:tracking-[0.24em]">
+                      {slide.kicker}
+                    </span>
+                    <p className="mt-1.5 font-serif text-xl font-semibold leading-tight text-white sm:text-2xl">
+                      {slide.title}
+                    </p>
+                    <p className="mt-1 text-[11px] leading-snug text-white/65 sm:text-xs">
+                      {slide.caption}
+                    </p>
+                  </motion.figcaption>
+                )}
+                {isActive && (
+                  <span className="pointer-events-none absolute right-4 top-4 rounded-full border border-white/25 bg-[#1C1917]/45 px-2.5 py-1 text-[8.5px] font-bold uppercase tracking-[0.18em] text-white/80 backdrop-blur-sm">
+                    {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+                  </span>
+                )}
+              </motion.figure>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Slide controls */}
+      <div className="relative mt-4 flex items-center justify-center gap-4 sm:mt-5">
+        <button
+          type="button"
+          onClick={() => go(-1)}
+          aria-label="Previous journey photo"
+          className="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/[0.06] text-white backdrop-blur-sm transition-colors hover:border-luxury-gold/70 hover:bg-white/[0.12] focus:outline-none focus-visible:ring-2 focus-visible:ring-luxury-gold"
+        >
+          <HiOutlineChevronRight size={18} className="rotate-180" aria-hidden="true" />
+        </button>
+        <div className="flex items-center gap-2">
+          {HERO_SLIDES.map((slide, index) => (
+            <button
+              key={slide.kicker}
+              type="button"
+              onClick={() => setActive(index)}
+              aria-label={`Show ${slide.kicker}`}
+              aria-current={index === active ? 'true' : undefined}
+              className={`h-1.5 rounded-full transition-all duration-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-luxury-gold ${
+                index === active ? 'w-8 bg-luxury-gold' : 'w-2.5 bg-white/25 hover:bg-white/50'
+              }`}
+            />
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => go(1)}
+          aria-label="Next journey photo"
+          className="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/[0.06] text-white backdrop-blur-sm transition-colors hover:border-luxury-gold/70 hover:bg-white/[0.12] focus:outline-none focus-visible:ring-2 focus-visible:ring-luxury-gold"
+        >
+          <HiOutlineChevronRight size={18} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  )
+}
 
 const fadeUp = {
   hidden: { opacity: 0, y: 26 },
@@ -228,77 +439,8 @@ export default function Journey() {
               </div>
             </motion.div>
 
-            {/* Two owner portraits — the dreamer and the builder */}
-            <div className="relative mx-auto w-full max-w-[520px] lg:max-w-none">
-              <div
-                className="pointer-events-none absolute -right-4 -top-4 h-[72%] w-[64%] rounded-[2rem] border border-luxury-gold/25"
-                aria-hidden="true"
-              />
-              <div
-                className="pointer-events-none absolute -bottom-8 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full bg-luxury-gold/20 blur-3xl"
-                aria-hidden="true"
-              />
-
-              <div className="relative grid grid-cols-2 items-start gap-4 sm:gap-5">
-                <motion.figure
-                  initial={{ opacity: 0, y: 24, rotate: -1.5 }}
-                  animate={{ opacity: 1, y: 0, rotate: 0 }}
-                  transition={{ duration: 0.75, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                  className="group relative overflow-hidden rounded-[1.5rem] border border-white/10 bg-white/5 shadow-card sm:rounded-[1.75rem]"
-                >
-                  <img
-                    src={DREAMER_IMG}
-                    alt="Draped mustard-gold and navy fabric with sunglasses against a soft sunset sky"
-                    fetchPriority="high"
-                    className="aspect-[9/16] h-full w-full object-cover object-center transition-transform duration-[1200ms] ease-out group-hover:scale-[1.04]"
-                  />
-                  <div
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1C1917]/90 via-[#1C1917]/15 to-transparent"
-                    aria-hidden="true"
-                  />
-                  <figcaption className="absolute inset-x-0 bottom-0 p-3 sm:p-5">
-                    <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-luxury-gold sm:text-[9px] sm:tracking-[0.24em]">
-                      01 — The Dreamer
-                    </span>
-                    <p className="mt-1 font-serif text-[15px] font-semibold leading-tight text-white sm:mt-1.5 sm:text-xl">
-                      Eyes on the sky.
-                    </p>
-                    <p className="mt-1 hidden text-[11px] leading-snug text-white/60 sm:block">
-                      A heart full of ideas.
-                    </p>
-                  </figcaption>
-                </motion.figure>
-
-                <motion.figure
-                  initial={{ opacity: 0, y: 24, rotate: 1.5 }}
-                  animate={{ opacity: 1, y: 0, rotate: 0 }}
-                  transition={{ duration: 0.75, delay: 0.26, ease: [0.22, 1, 0.36, 1] }}
-                  className="group relative mt-8 overflow-hidden rounded-[1.5rem] border border-luxury-gold/35 bg-white/5 shadow-card sm:mt-12 sm:rounded-[1.75rem]"
-                >
-                  <img
-                    src={BUILDER_IMG}
-                    alt="Founder of HR’s Hub in a navy abaya and dusty-pink hijab taking a mirror photo inside a handbag boutique"
-                    fetchPriority="high"
-                    className="aspect-[9/16] h-full w-full object-cover object-center transition-transform duration-[1200ms] ease-out group-hover:scale-[1.04]"
-                  />
-                  <div
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1C1917]/90 via-[#1C1917]/15 to-transparent"
-                    aria-hidden="true"
-                  />
-                  <figcaption className="absolute inset-x-0 bottom-0 p-3 sm:p-5">
-                    <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-luxury-gold sm:text-[9px] sm:tracking-[0.24em]">
-                      02 — The Builder
-                    </span>
-                    <p className="mt-1 font-serif text-[15px] font-semibold leading-tight text-white sm:mt-1.5 sm:text-xl">
-                      She showed up.
-                    </p>
-                    <p className="mt-1 hidden text-[11px] leading-snug text-white/60 sm:block">
-                      Every single day.
-                    </p>
-                  </figcaption>
-                </motion.figure>
-              </div>
-            </div>
+            {/* Three owner portraits in a sliding 3D coverflow — dreamer, builder, achiever */}
+            <HeroGallery />
           </div>
         </div>
 
