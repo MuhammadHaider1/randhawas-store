@@ -74,7 +74,7 @@ function HeroGallery() {
     }
     const timer = window.setInterval(() => {
       setActive((current) => (current + 1) % total)
-    }, 4400)
+    }, 3600)
     return () => window.clearInterval(timer)
   }, [paused, total])
 
@@ -97,17 +97,13 @@ function HeroGallery() {
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
     >
-      {/* Warm depth glow and slowly breathing gold frame */}
+      {/* Warm depth glow and a static gold frame — the photo cards carry the motion */}
       <div
         className="pointer-events-none absolute inset-x-8 top-1/2 h-[70%] -translate-y-1/2 rounded-[2.5rem] bg-luxury-gold/15 blur-3xl"
         aria-hidden="true"
       />
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden="true">
-        <motion.div
-          className="h-[80%] w-[70%] rounded-[2.5rem] border border-luxury-gold/30"
-          animate={{ rotate: [0, 3.5, 0, -3.5, 0], scale: [1, 1.025, 1] }}
-          transition={{ duration: 13, repeat: Infinity, ease: 'easeInOut' }}
-        />
+        <div className="h-[80%] w-[70%] rounded-[2.5rem] border border-luxury-gold/20" />
       </div>
       <motion.span
         className="pointer-events-none absolute right-1 top-1 z-40 hidden items-center gap-1.5 rounded-full border border-luxury-gold/35 bg-[#1C1917]/75 px-3 py-1.5 text-[8.5px] font-bold uppercase tracking-[0.2em] text-luxury-gold-soft shadow-card backdrop-blur-md sm:inline-flex"
@@ -160,17 +156,43 @@ function HeroGallery() {
                 }}
                 aria-hidden={!isActive}
               >
-                <img
-                  src={slide.image}
-                  alt={slide.alt}
-                  fetchPriority="high"
-                  draggable={false}
-                  className="h-full w-full select-none object-cover object-center"
-                />
-                <div
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1C1917]/90 via-[#1C1917]/15 to-transparent"
-                  aria-hidden="true"
-                />
+                {/* The card itself floats and tilts, while the photo slowly zooms and pans */}
+                <motion.div
+                  className="relative h-full w-full"
+                  animate={{
+                    y: isActive ? [0, -9, 0] : [0, -4, 0],
+                    rotateZ: isActive ? [-1.2, 1.2, -1.2] : 0,
+                    rotateY: isActive ? [-2.5, 2.5, -2.5] : 0,
+                  }}
+                  transition={{
+                    duration: isActive ? 5.8 : 7,
+                    repeat: Infinity,
+                    ease: 'easeInOut',
+                    delay: index * 0.45,
+                  }}
+                >
+                  <motion.img
+                    src={slide.image}
+                    alt={slide.alt}
+                    fetchPriority="high"
+                    draggable={false}
+                    className="h-full w-full select-none object-cover object-center"
+                    animate={
+                      isActive
+                        ? { scale: [1.08, 1.16, 1.08], x: ['-1.5%', '1.5%', '-1.5%'] }
+                        : { scale: 1.06 }
+                    }
+                    transition={{
+                      duration: 7.5,
+                      repeat: Infinity,
+                      ease: 'easeInOut',
+                    }}
+                  />
+                  <div
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1C1917]/90 via-[#1C1917]/15 to-transparent"
+                    aria-hidden="true"
+                  />
+                </motion.div>
                 {isActive && (
                   <motion.figcaption
                     initial={{ opacity: 0, y: 10 }}
@@ -244,6 +266,24 @@ const fadeUp = {
     y: 0,
     transition: { duration: 0.65, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] },
   }),
+}
+
+const beliefContainer = {
+  hidden: {},
+  visible: {
+    transition: { staggerChildren: 0.12, delayChildren: 0.08 },
+  },
+}
+
+const beliefCard = {
+  hidden: { opacity: 0, y: 44, scale: 0.94, rotateX: 10 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    rotateX: 0,
+    transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] },
+  },
 }
 
 const RIBBON_WORDS = [
@@ -801,31 +841,62 @@ export default function Journey() {
             </motion.p>
           </div>
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
-            {BELIEFS.map((belief, index) => (
+          <motion.div
+            variants={beliefContainer}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.15 }}
+            className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6"
+            style={{ perspective: 1200 }}
+          >
+            {BELIEFS.map((belief) => (
               <motion.article
                 key={belief.title}
-                variants={fadeUp}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, amount: 0.2 }}
-                custom={index}
-                className="group relative overflow-hidden rounded-[1.75rem] border border-line bg-surface p-6 shadow-soft transition-all duration-500 hover:-translate-y-1 hover:shadow-card sm:p-7"
+                variants={beliefCard}
+                whileHover={{ y: -10, scale: 1.02 }}
+                className="group relative flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-line bg-surface p-6 shadow-soft transition-colors duration-500 hover:border-luxury-gold/60 hover:shadow-card sm:p-7"
+                style={{ transformStyle: 'preserve-3d' }}
               >
+                {/* Animated top accent and hover glow */}
                 <span
-                  className="pointer-events-none absolute -right-2 -top-4 font-serif text-7xl font-semibold leading-none text-luxury-gold/15 transition-colors duration-500 group-hover:text-luxury-gold/30"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-luxury-gold/0 via-luxury-gold to-primary-600/0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
                   aria-hidden="true"
-                >
-                  {belief.number}
-                </span>
-                <span className="relative grid h-12 w-12 place-items-center rounded-2xl bg-primary-50 text-primary-600 transition-colors duration-300 group-hover:bg-primary-600 group-hover:text-white dark:bg-primary-950/50 dark:text-primary-300">
-                  <belief.icon size={23} aria-hidden="true" />
-                </span>
-                <h3 className="relative mt-5 font-serif text-xl font-semibold text-ink">{belief.title}</h3>
-                <p className="relative mt-2.5 text-sm leading-relaxed text-ink-soft">{belief.text}</p>
+                />
+                <span
+                  className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-luxury-gold/15 blur-2xl transition-all duration-700 group-hover:scale-150 group-hover:bg-luxury-gold/25"
+                  aria-hidden="true"
+                />
+                <span
+                  className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-[1100ms] ease-out group-hover:translate-x-full dark:via-white/5"
+                  aria-hidden="true"
+                />
+
+                <div className="relative flex items-start justify-between gap-3">
+                  <motion.span
+                    whileHover={{ rotate: -8, scale: 1.08 }}
+                    transition={{ type: 'spring', stiffness: 320, damping: 16 }}
+                    className="grid h-12 w-12 place-items-center rounded-2xl bg-primary-50 text-primary-600 shadow-sm transition-colors duration-300 group-hover:bg-primary-600 group-hover:text-white dark:bg-primary-950/50 dark:text-primary-300"
+                  >
+                    <belief.icon size={23} aria-hidden="true" />
+                  </motion.span>
+                  <span
+                    className="pointer-events-none select-none font-serif text-5xl font-semibold leading-none text-luxury-gold/25 transition-all duration-500 group-hover:-translate-y-1 group-hover:text-luxury-gold/50"
+                    aria-hidden="true"
+                  >
+                    {belief.number}
+                  </span>
+                </div>
+
+                <h3 className="relative mt-6 font-serif text-xl font-semibold leading-snug text-ink">{belief.title}</h3>
+                <p className="relative mt-3 flex-1 text-sm leading-relaxed text-ink-soft">{belief.text}</p>
+
+                {/* Gold progress line that grows on hover */}
+                <div className="relative mt-6 h-px w-full overflow-hidden bg-line">
+                  <span className="block h-full w-0 bg-gradient-to-r from-luxury-gold via-primary-500 to-luxury-gold transition-all duration-700 ease-out group-hover:w-full" />
+                </div>
               </motion.article>
             ))}
-          </div>
+          </motion.div>
         </div>
       </section>
 

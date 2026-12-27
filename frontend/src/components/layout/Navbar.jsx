@@ -17,7 +17,6 @@ const openChat = () => window.dispatchEvent(new CustomEvent('hrs:open-chat'))
 const links = [
   { to: '/', label: 'Home' },
   { to: '/shop', label: 'Shop' },
-  { to: '/about', label: 'About Us' },
   { to: '/journey', label: 'Journey' },
   { to: '/blog', label: 'Blog' },
 ]
