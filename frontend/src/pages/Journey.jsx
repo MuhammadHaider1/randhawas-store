@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion, useMotionValue, useSpring } from 'framer-motion'
+import { motion } from 'framer-motion'
 import {
   HiOutlineArrowRight,
   HiOutlineBadgeCheck,
@@ -27,269 +26,100 @@ const DREAMER_IMG = '/images/owner-journey/founder-dreamer.jpg'
 const BUILDER_IMG = '/images/owner-journey/founder-builder.jpg'
 const AMBITION_IMG = '/images/owner-journey/founder-ambition.jpg'
 
-const HERO_SLIDES = [
+const HERO_PORTRAITS = [
   {
     image: DREAMER_IMG,
     alt: 'Draped mustard-gold and navy fabric with sunglasses against a soft sunset sky',
     kicker: '01 — The Dreamer',
     title: 'Eyes on the sky.',
-    caption: 'A heart full of ideas.',
+    position: 'center 35%',
   },
   {
     image: BUILDER_IMG,
     alt: 'Founder Hira Randhawa in a navy abaya and dusty-pink hijab taking a mirror photo inside a handbag boutique',
     kicker: '02 — The Builder',
     title: 'She showed up.',
-    caption: 'Every single day.',
+    position: 'center 42%',
   },
   {
     image: AMBITION_IMG,
     alt: 'Hira Randhawa seated on a stone bench in a sunlit courtyard wearing a navy abaya and royal-blue hijab beside a tan handbag',
     kicker: '03 — The Achiever',
     title: '21 and getting started.',
-    caption: 'Big dreams, real steps.',
+    position: 'center 34%',
   },
 ]
 
-function HeroGallery() {
-  const [active, setActive] = useState(0)
-  const [paused, setPaused] = useState(false)
-  const touchStart = useRef(null)
-  const total = HERO_SLIDES.length
-
-  // Follow the cursor so the photos themselves tilt in 3D on desktop.
-  const pointerX = useMotionValue(0)
-  const pointerY = useMotionValue(0)
-  const tiltY = useSpring(pointerX, { stiffness: 140, damping: 20, mass: 0.35 })
-  const tiltX = useSpring(pointerY, { stiffness: 140, damping: 20, mass: 0.35 })
-
-  const handlePointerMove = (event) => {
-    if (event.pointerType !== 'mouse') return
-    const rect = event.currentTarget.getBoundingClientRect()
-    const px = (event.clientX - rect.left) / rect.width - 0.5
-    const py = (event.clientY - rect.top) / rect.height - 0.5
-    pointerX.set(px * 18)
-    pointerY.set(-py * 12)
-  }
-
-  const handlePointerLeave = () => {
-    pointerX.set(0)
-    pointerY.set(0)
-    setPaused(false)
-  }
-
-  const go = useCallback(
-    (direction) => {
-      setActive((current) => (current + direction + total) % total)
-    },
-    [total],
-  )
-
-  useEffect(() => {
-    if (paused) return undefined
-    if (
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    ) {
-      return undefined
-    }
-    const timer = window.setInterval(() => {
-      setActive((current) => (current + 1) % total)
-    }, 3600)
-    return () => window.clearInterval(timer)
-  }, [paused, total])
-
-  const handleTouchStart = (event) => {
-    touchStart.current = event.touches[0].clientX
-  }
-
-  const handleTouchEnd = (event) => {
-    if (touchStart.current === null) return
-    const delta = event.changedTouches[0].clientX - touchStart.current
-    if (Math.abs(delta) > 42) go(delta > 0 ? -1 : 1)
-    touchStart.current = null
-  }
-
+function PortraitSquare({ portrait }) {
   return (
-    <div
-      className="relative mx-auto w-full max-w-[500px]"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocusCapture={() => setPaused(true)}
-      onBlurCapture={() => setPaused(false)}
-    >
-      {/* Warm depth glow and a static gold frame — the photo cards carry the motion */}
+    <figure className="relative aspect-square w-full overflow-hidden rounded-[1.5rem] border border-white/15 bg-white/5 shadow-card sm:rounded-[1.75rem]">
+      <img
+        src={portrait.image}
+        alt={portrait.alt}
+        loading="eager"
+        fetchPriority="high"
+        draggable={false}
+        className="h-full w-full select-none object-cover"
+        style={{ objectPosition: portrait.position }}
+      />
       <div
-        className="pointer-events-none absolute inset-x-8 top-1/2 h-[70%] -translate-y-1/2 rounded-[2.5rem] bg-luxury-gold/15 blur-3xl"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1C1917]/90 via-[#1C1917]/10 to-transparent"
+        aria-hidden="true"
+      />
+      <figcaption className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
+        <span className="text-[8px] font-bold uppercase tracking-[0.22em] text-luxury-gold sm:text-[9px] sm:tracking-[0.24em]">
+          {portrait.kicker}
+        </span>
+        <p className="mt-1 font-serif text-lg font-semibold leading-tight text-white sm:text-xl">
+          {portrait.title}
+        </p>
+      </figcaption>
+    </figure>
+  )
+}
+
+function OwnerCollage() {
+  return (
+    <div className="relative mx-auto w-full max-w-[510px]">
+      {/* Static warm glow and gold frame — the square portraits sit in front */}
+      <div
+        className="pointer-events-none absolute inset-x-8 top-1/2 h-[72%] -translate-y-1/2 rounded-[2.75rem] bg-luxury-gold/15 blur-3xl"
         aria-hidden="true"
       />
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden="true">
-        <div className="h-[80%] w-[70%] rounded-[2.5rem] border border-luxury-gold/20" />
+        <div className="h-[88%] w-[88%] rounded-[2.75rem] border border-luxury-gold/20" />
       </div>
-      <motion.span
-        className="pointer-events-none absolute right-1 top-1 z-40 hidden items-center gap-1.5 rounded-full border border-luxury-gold/35 bg-[#1C1917]/75 px-3 py-1.5 text-[8.5px] font-bold uppercase tracking-[0.2em] text-luxury-gold-soft shadow-card backdrop-blur-md sm:inline-flex"
-        animate={{ y: [0, -7, 0] }}
-        transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
-        aria-hidden="true"
-      >
-        <HiOutlineSparkles size={12} className="text-luxury-gold" /> 3 frames · 1 dream
-      </motion.span>
 
-      {/* 3D coverflow stage */}
-      <motion.div
-        className="relative h-[430px] touch-pan-y sm:h-[560px] lg:h-[540px] xl:h-[600px]"
-        style={{ perspective: '1400px' }}
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-        onPointerMove={handlePointerMove}
-        onPointerLeave={handlePointerLeave}
-      >
-        <motion.div
-          className="absolute inset-0 flex items-center justify-center"
-          style={{
-            transformStyle: 'preserve-3d',
-            rotateX: tiltX,
-            rotateY: tiltY,
-          }}
-        >
-          {HERO_SLIDES.map((slide, index) => {
-            const offset = (index - active + total) % total
-            const position = offset === 0 ? 0 : offset === 1 ? 1 : -1
-            const isActive = position === 0
+      <span className="absolute right-1 top-1 z-20 hidden items-center gap-1.5 rounded-full border border-luxury-gold/35 bg-[#1C1917]/80 px-3 py-1.5 text-[8.5px] font-bold uppercase tracking-[0.2em] text-luxury-gold-soft shadow-card backdrop-blur-md sm:inline-flex">
+        <HiOutlineSparkles size={12} className="text-luxury-gold" aria-hidden="true" /> 3 frames · 1 dream
+      </span>
 
-            return (
-              <motion.div
-                key={slide.kicker}
-                initial={false}
-                animate={{
-                  x: `${position * 39}%`,
-                  y: position === 0 ? 0 : 16,
-                  rotateY: position * -25,
-                  scale: isActive ? 1 : 0.8,
-                  opacity: isActive ? 1 : 0.62,
-                }}
-                whileHover={isActive ? { scale: 1.015 } : { opacity: 0.82, scale: 0.82 }}
-                transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-                onClick={() => !isActive && setActive(index)}
-                className={`absolute aspect-[9/16] w-[64%] sm:w-[62%] ${
-                  isActive ? 'cursor-default' : 'cursor-pointer'
-                }`}
-                style={{
-                  zIndex: isActive ? 30 : position === 1 ? 20 : 10,
-                  transformStyle: 'preserve-3d',
-                  backfaceVisibility: 'hidden',
-                }}
-                aria-hidden={!isActive}
-              >
-                {/* The whole photo card floats and tilts in 3D — border and photo move together */}
-                <motion.figure
-                  animate={{
-                    y: isActive ? [0, -15, 0] : [0, -7, 0],
-                    rotateZ: isActive ? [-2.6, 2.6, -2.6] : position * 2.4,
-                    rotateY: isActive ? [-6, 6, -6] : 0,
-                  }}
-                  transition={{
-                    duration: isActive ? 4.8 : 6.2,
-                    repeat: Infinity,
-                    ease: 'easeInOut',
-                    delay: index * 0.35,
-                  }}
-                  className={`relative h-full w-full overflow-hidden rounded-[1.75rem] border bg-white/5 shadow-card ${
-                    isActive ? 'border-luxury-gold/55' : 'border-white/10'
-                  }`}
-                  style={{ transformStyle: 'preserve-3d' }}
-                >
-                  {/* Inside the frame, the photo keeps a slow Ken Burns pan and zoom */}
-                  <motion.img
-                    src={slide.image}
-                    alt={slide.alt}
-                    fetchPriority="high"
-                    draggable={false}
-                    className="h-full w-full select-none object-cover object-center"
-                    animate={
-                      isActive
-                        ? {
-                            scale: [1.08, 1.22, 1.08],
-                            x: ['-3.5%', '3.5%', '-3.5%'],
-                            y: ['-1.5%', '1.5%', '-1.5%'],
-                          }
-                        : {
-                            scale: [1.08, 1.03, 1.08],
-                            x: position * 3 + '%',
-                          }
-                    }
-                    transition={{
-                      duration: isActive ? 7 : 8,
-                      repeat: Infinity,
-                      ease: 'easeInOut',
-                    }}
-                  />
-                  <div
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1C1917]/90 via-[#1C1917]/15 to-transparent"
-                    aria-hidden="true"
-                  />
-                  {isActive && (
-                    <motion.figcaption
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.5, delay: 0.22, ease: 'easeOut' }}
-                      className="absolute inset-x-0 bottom-0 p-4 sm:p-6"
-                    >
-                      <span className="text-[8.5px] font-bold uppercase tracking-[0.22em] text-luxury-gold sm:text-[9.5px] sm:tracking-[0.24em]">
-                        {slide.kicker}
-                      </span>
-                      <p className="mt-1.5 font-serif text-xl font-semibold leading-tight text-white sm:text-2xl">
-                        {slide.title}
-                      </p>
-                      <p className="mt-1 text-[11px] leading-snug text-white/65 sm:text-xs">
-                        {slide.caption}
-                      </p>
-                    </motion.figcaption>
-                  )}
-                  {isActive && (
-                    <span className="pointer-events-none absolute right-4 top-4 rounded-full border border-white/25 bg-[#1C1917]/45 px-2.5 py-1 text-[8.5px] font-bold uppercase tracking-[0.18em] text-white/80 backdrop-blur-sm">
-                      {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
-                    </span>
-                  )}
-                </motion.figure>
-              </motion.div>
-            )
-          })}
-        </motion.div>
-      </motion.div>
-
-      {/* Slide controls */}
-      <div className="relative mt-4 flex items-center justify-center gap-4 sm:mt-5">
-        <button
-          type="button"
-          onClick={() => go(-1)}
-          aria-label="Previous journey photo"
-          className="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/[0.06] text-white backdrop-blur-sm transition-colors hover:border-luxury-gold/70 hover:bg-white/[0.12] focus:outline-none focus-visible:ring-2 focus-visible:ring-luxury-gold"
-        >
-          <HiOutlineChevronRight size={18} className="rotate-180" aria-hidden="true" />
-        </button>
-        <div className="flex items-center gap-2">
-          {HERO_SLIDES.map((slide, index) => (
-            <button
-              key={slide.kicker}
-              type="button"
-              onClick={() => setActive(index)}
-              aria-label={`Show ${slide.kicker}`}
-              aria-current={index === active ? 'true' : undefined}
-              className={`h-1.5 rounded-full transition-all duration-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-luxury-gold ${
-                index === active ? 'w-8 bg-luxury-gold' : 'w-2.5 bg-white/25 hover:bg-white/50'
-              }`}
-            />
-          ))}
+      <div className="relative grid grid-cols-2 items-start gap-4 sm:gap-5">
+        {/* Left column: two square portraits stacked */}
+        <div className="flex flex-col gap-4 sm:gap-5">
+          <PortraitSquare portrait={HERO_PORTRAITS[0]} />
+          <PortraitSquare portrait={HERO_PORTRAITS[1]} />
         </div>
-        <button
-          type="button"
-          onClick={() => go(1)}
-          aria-label="Next journey photo"
-          className="grid h-10 w-10 place-items-center rounded-full border border-white/20 bg-white/[0.06] text-white backdrop-blur-sm transition-colors hover:border-luxury-gold/70 hover:bg-white/[0.12] focus:outline-none focus-visible:ring-2 focus-visible:ring-luxury-gold"
-        >
-          <HiOutlineChevronRight size={18} aria-hidden="true" />
-        </button>
+
+        {/* Right column: dropped down for a staggered up-down collage, plus a small brand tile */}
+        <div className="flex flex-col gap-4 pt-10 sm:gap-5 sm:pt-14">
+          <PortraitSquare portrait={HERO_PORTRAITS[2]} />
+          <div className="relative overflow-hidden rounded-[1.5rem] border border-luxury-gold/30 bg-gradient-to-br from-luxury-gold/25 via-white/[0.06] to-primary-600/25 p-5 shadow-card sm:rounded-[1.75rem] sm:p-6">
+            <img
+              src="/logo-mark.png"
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              className="h-9 w-9 object-contain brightness-0 invert sm:h-10 sm:w-10"
+            />
+            <p className="mt-3 font-serif text-base italic leading-snug text-luxury-gold-soft sm:text-lg">
+              “Dream big. Start small.”
+            </p>
+            <p className="mt-2 text-[8.5px] font-bold uppercase tracking-[0.2em] text-white/50 sm:text-[9.5px]">
+              Hira Randhawa · HR’s Hub
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   )
@@ -451,6 +281,13 @@ export default function Journey() {
           className="pointer-events-none absolute left-1/2 top-10 hidden h-64 w-96 -translate-x-1/2 pattern-dots opacity-20 [mask-image:radial-gradient(circle_at_center,black,transparent_72%)] lg:block"
           aria-hidden="true"
         />
+        {/* Large HR’s Hub logo watermark in the hero background */}
+        <img
+          src="/logo-mark.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[540px] w-[540px] max-w-none -translate-x-1/2 -translate-y-1/2 select-none object-contain opacity-[0.085] brightness-0 invert sm:h-[700px] sm:w-[700px] lg:h-[820px] lg:w-[820px]"
+        />
 
         <div className="relative mx-auto max-w-7xl px-4 pb-14 pt-8 sm:px-6 sm:pb-16 sm:pt-10 lg:px-8 lg:pb-24 lg:pt-12">
           <nav
@@ -515,8 +352,8 @@ export default function Journey() {
               </div>
             </motion.div>
 
-            {/* Three owner portraits in a sliding 3D coverflow — dreamer, builder, achiever */}
-            <HeroGallery />
+            {/* Three square owner portraits in a static, staggered up-down collage */}
+            <OwnerCollage />
           </div>
         </div>
 
