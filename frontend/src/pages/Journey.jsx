@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { motion, useMotionValue, useSpring } from 'framer-motion'
 import {
   HiOutlineArrowRight,
   HiOutlineBadgeCheck,
@@ -56,6 +56,27 @@ function HeroGallery() {
   const [paused, setPaused] = useState(false)
   const touchStart = useRef(null)
   const total = HERO_SLIDES.length
+
+  // Follow the cursor so the photos themselves tilt in 3D on desktop.
+  const pointerX = useMotionValue(0)
+  const pointerY = useMotionValue(0)
+  const tiltY = useSpring(pointerX, { stiffness: 140, damping: 20, mass: 0.35 })
+  const tiltX = useSpring(pointerY, { stiffness: 140, damping: 20, mass: 0.35 })
+
+  const handlePointerMove = (event) => {
+    if (event.pointerType !== 'mouse') return
+    const rect = event.currentTarget.getBoundingClientRect()
+    const px = (event.clientX - rect.left) / rect.width - 0.5
+    const py = (event.clientY - rect.top) / rect.height - 0.5
+    pointerX.set(px * 18)
+    pointerY.set(-py * 12)
+  }
+
+  const handlePointerLeave = () => {
+    pointerX.set(0)
+    pointerY.set(0)
+    setPaused(false)
+  }
 
   const go = useCallback(
     (direction) => {
@@ -115,15 +136,21 @@ function HeroGallery() {
       </motion.span>
 
       {/* 3D coverflow stage */}
-      <div
+      <motion.div
         className="relative h-[430px] touch-pan-y sm:h-[560px] lg:h-[540px] xl:h-[600px]"
         style={{ perspective: '1400px' }}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
       >
-        <div
+        <motion.div
           className="absolute inset-0 flex items-center justify-center"
-          style={{ transformStyle: 'preserve-3d' }}
+          style={{
+            transformStyle: 'preserve-3d',
+            rotateX: tiltX,
+            rotateY: tiltY,
+          }}
         >
           {HERO_SLIDES.map((slide, index) => {
             const offset = (index - active + total) % total
@@ -131,7 +158,7 @@ function HeroGallery() {
             const isActive = position === 0
 
             return (
-              <motion.figure
+              <motion.div
                 key={slide.kicker}
                 initial={false}
                 animate={{
@@ -144,10 +171,8 @@ function HeroGallery() {
                 whileHover={isActive ? { scale: 1.015 } : { opacity: 0.82, scale: 0.82 }}
                 transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
                 onClick={() => !isActive && setActive(index)}
-                className={`absolute aspect-[9/16] w-[64%] overflow-hidden rounded-[1.75rem] border bg-white/5 shadow-card sm:w-[62%] ${
-                  isActive
-                    ? 'cursor-default border-luxury-gold/55'
-                    : 'cursor-pointer border-white/10'
+                className={`absolute aspect-[9/16] w-[64%] sm:w-[62%] ${
+                  isActive ? 'cursor-default' : 'cursor-pointer'
                 }`}
                 style={{
                   zIndex: isActive ? 30 : position === 1 ? 20 : 10,
@@ -156,21 +181,25 @@ function HeroGallery() {
                 }}
                 aria-hidden={!isActive}
               >
-                {/* The card itself floats and tilts, while the photo slowly zooms and pans */}
-                <motion.div
-                  className="relative h-full w-full"
+                {/* The whole photo card floats and tilts in 3D — border and photo move together */}
+                <motion.figure
                   animate={{
-                    y: isActive ? [0, -9, 0] : [0, -4, 0],
-                    rotateZ: isActive ? [-1.2, 1.2, -1.2] : 0,
-                    rotateY: isActive ? [-2.5, 2.5, -2.5] : 0,
+                    y: isActive ? [0, -15, 0] : [0, -7, 0],
+                    rotateZ: isActive ? [-2.6, 2.6, -2.6] : position * 2.4,
+                    rotateY: isActive ? [-6, 6, -6] : 0,
                   }}
                   transition={{
-                    duration: isActive ? 5.8 : 7,
+                    duration: isActive ? 4.8 : 6.2,
                     repeat: Infinity,
                     ease: 'easeInOut',
-                    delay: index * 0.45,
+                    delay: index * 0.35,
                   }}
+                  className={`relative h-full w-full overflow-hidden rounded-[1.75rem] border bg-white/5 shadow-card ${
+                    isActive ? 'border-luxury-gold/55' : 'border-white/10'
+                  }`}
+                  style={{ transformStyle: 'preserve-3d' }}
                 >
+                  {/* Inside the frame, the photo keeps a slow Ken Burns pan and zoom */}
                   <motion.img
                     src={slide.image}
                     alt={slide.alt}
@@ -179,11 +208,18 @@ function HeroGallery() {
                     className="h-full w-full select-none object-cover object-center"
                     animate={
                       isActive
-                        ? { scale: [1.08, 1.16, 1.08], x: ['-1.5%', '1.5%', '-1.5%'] }
-                        : { scale: 1.06 }
+                        ? {
+                            scale: [1.08, 1.22, 1.08],
+                            x: ['-3.5%', '3.5%', '-3.5%'],
+                            y: ['-1.5%', '1.5%', '-1.5%'],
+                          }
+                        : {
+                            scale: [1.08, 1.03, 1.08],
+                            x: position * 3 + '%',
+                          }
                     }
                     transition={{
-                      duration: 7.5,
+                      duration: isActive ? 7 : 8,
                       repeat: Infinity,
                       ease: 'easeInOut',
                     }}
@@ -192,35 +228,35 @@ function HeroGallery() {
                     className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1C1917]/90 via-[#1C1917]/15 to-transparent"
                     aria-hidden="true"
                   />
-                </motion.div>
-                {isActive && (
-                  <motion.figcaption
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: 0.22, ease: 'easeOut' }}
-                    className="absolute inset-x-0 bottom-0 p-4 sm:p-6"
-                  >
-                    <span className="text-[8.5px] font-bold uppercase tracking-[0.22em] text-luxury-gold sm:text-[9.5px] sm:tracking-[0.24em]">
-                      {slide.kicker}
+                  {isActive && (
+                    <motion.figcaption
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.5, delay: 0.22, ease: 'easeOut' }}
+                      className="absolute inset-x-0 bottom-0 p-4 sm:p-6"
+                    >
+                      <span className="text-[8.5px] font-bold uppercase tracking-[0.22em] text-luxury-gold sm:text-[9.5px] sm:tracking-[0.24em]">
+                        {slide.kicker}
+                      </span>
+                      <p className="mt-1.5 font-serif text-xl font-semibold leading-tight text-white sm:text-2xl">
+                        {slide.title}
+                      </p>
+                      <p className="mt-1 text-[11px] leading-snug text-white/65 sm:text-xs">
+                        {slide.caption}
+                      </p>
+                    </motion.figcaption>
+                  )}
+                  {isActive && (
+                    <span className="pointer-events-none absolute right-4 top-4 rounded-full border border-white/25 bg-[#1C1917]/45 px-2.5 py-1 text-[8.5px] font-bold uppercase tracking-[0.18em] text-white/80 backdrop-blur-sm">
+                      {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
                     </span>
-                    <p className="mt-1.5 font-serif text-xl font-semibold leading-tight text-white sm:text-2xl">
-                      {slide.title}
-                    </p>
-                    <p className="mt-1 text-[11px] leading-snug text-white/65 sm:text-xs">
-                      {slide.caption}
-                    </p>
-                  </motion.figcaption>
-                )}
-                {isActive && (
-                  <span className="pointer-events-none absolute right-4 top-4 rounded-full border border-white/25 bg-[#1C1917]/45 px-2.5 py-1 text-[8.5px] font-bold uppercase tracking-[0.18em] text-white/80 backdrop-blur-sm">
-                    {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
-                  </span>
-                )}
-              </motion.figure>
+                  )}
+                </motion.figure>
+              </motion.div>
             )
           })}
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
 
       {/* Slide controls */}
       <div className="relative mt-4 flex items-center justify-center gap-4 sm:mt-5">
