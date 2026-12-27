@@ -14,6 +14,9 @@ const shopLinks = [
   { to: '/shop?is_featured=true', label: 'Featured Edit' },
   { to: '/shop?ordering=-created_at', label: 'New Arrivals' },
   { to: '/shop?is_coming_soon=true', label: 'Coming Soon' },
+  { to: '/about', label: 'About Us' },
+  { to: '/journey', label: 'Our Journey' },
+  { to: '/blog', label: 'Style Journal' },
 ]
 
 const helpLinks = [

@@ -1,7 +1,7 @@
 import json
 from rest_framework import serializers
 from django.db.models import Count
-from .models import Category, Product, ProductImage, Review
+from .models import Category, Product, ProductImage, Review, SiteBanner, BlogPost
 
 class ProductImageSerializer(serializers.ModelSerializer):
     image = serializers.SerializerMethodField()
@@ -96,11 +96,10 @@ class ProductDetailSerializer(serializers.ModelSerializer):
 class CategorySerializer(serializers.ModelSerializer):
     product_count = serializers.SerializerMethodField()
     children = serializers.SerializerMethodField()
-    random_product_image = serializers.SerializerMethodField()
 
     class Meta:
         model = Category
-        fields = ['id', 'name', 'slug', 'image', 'product_count', 'is_active', 'parent', 'children', 'attribute_definitions', 'random_product_image']
+        fields = ['id', 'name', 'slug', 'image', 'banner_image', 'product_count', 'is_active', 'parent', 'children', 'attribute_definitions']
 
     def get_product_count(self, obj):
         if obj.parent is None:
@@ -110,17 +109,23 @@ class CategorySerializer(serializers.ModelSerializer):
 
     def get_children(self, obj):
         children = obj.children.filter(is_active=True).order_by('name')
-        return CategorySerializer(children, many=True).data if children.exists() else []
+        return CategorySerializer(children, many=True, context=self.context).data if children.exists() else []
 
-    def get_random_product_image(self, obj):
-        if obj.parent is None:
-            child_ids = obj.children.values_list('id', flat=True)
-            products = Product.objects.filter(category_id__in=list(child_ids) + [obj.id], is_active=True)
-        else:
-            products = obj.products.filter(is_active=True)
-        products = products.prefetch_related('images').order_by('?')[:5]
-        for product in products:
-            img = product.images.filter(is_primary=True).first() or product.images.first()
-            if img and img.image_url:
-                return img.image_url
-        return None
+class SiteBannerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SiteBanner
+        fields = ['page', 'image', 'title', 'subtitle', 'updated_at']
+
+class BlogPostSerializer(serializers.ModelSerializer):
+    read_time = serializers.SerializerMethodField()
+
+    class Meta:
+        model = BlogPost
+        fields = [
+            'id', 'title', 'slug', 'category', 'excerpt', 'content',
+            'cover_image', 'read_time', 'is_featured', 'is_published',
+            'published_at', 'created_at', 'updated_at',
+        ]
+
+    def get_read_time(self, obj):
+        return obj.reading_time

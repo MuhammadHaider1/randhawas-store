@@ -1,5 +1,7 @@
 from django.db import models
 from django.db.models.functions import Lower
+from django.utils import timezone
+from django.utils.text import slugify
 from decimal import Decimal
 
 class Color(models.Model):
@@ -19,6 +21,10 @@ class Category(models.Model):
     slug = models.SlugField(max_length=120, unique=True)
     parent = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='children')
     image = models.ImageField(upload_to='categories/', blank=True, null=True)
+    banner_image = models.ImageField(
+        upload_to='categories/banners/', blank=True, null=True,
+        help_text='Optional wide header banner for this category page. If left blank, the category image is used as the banner.',
+    )
     is_active = models.BooleanField(default=True)
     attribute_definitions = models.JSONField(default=list, blank=True, help_text='Form field definitions for products in this category')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -29,6 +35,87 @@ class Category(models.Model):
 
     def __str__(self):
         return self.name
+
+class SiteBanner(models.Model):
+    PAGE_CHOICES = [
+        ('shop', 'All Products / Shop page'),
+        ('about', 'About Us page'),
+        ('blog', 'Blog / Journal page'),
+    ]
+
+    page = models.CharField(max_length=20, choices=PAGE_CHOICES, unique=True, help_text='Which storefront page this banner belongs to.')
+    image = models.ImageField(
+        upload_to='banners/', blank=True, null=True,
+        help_text='Wide hero banner image (recommended around 1920 x 600). Leave blank to use the automatic fallback.',
+    )
+    title = models.CharField(max_length=160, blank=True, help_text='Optional banner heading override. Leave blank to keep the default heading.')
+    subtitle = models.TextField(blank=True, help_text='Optional banner subtitle override. Leave blank to keep the default text.')
+    is_active = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'site_banners'
+        ordering = ['page']
+        verbose_name = 'Page banner'
+        verbose_name_plural = 'Page banners'
+
+    def __str__(self):
+        return self.get_page_display()
+
+class BlogPost(models.Model):
+    title = models.CharField(max_length=200)
+    slug = models.SlugField(max_length=220, unique=True, blank=True)
+    category = models.CharField(
+        max_length=60, default='Style',
+        help_text='Article topic or matching store category, e.g. Heels, Bangles, Handbags, Suits, Jewelry, Makeup.',
+    )
+    excerpt = models.TextField(blank=True, max_length=600, help_text='Short summary shown on the article cards.')
+    content = models.TextField(
+        help_text='Write paragraphs separated by a blank line. Start a section heading line with "## ".',
+    )
+    cover_image = models.ImageField(
+        upload_to='blog/', blank=True, null=True,
+        help_text='Optional cover image. If left blank, the matching category image is used.',
+    )
+    read_time = models.CharField(
+        max_length=30, blank=True,
+        help_text='Optional, e.g. "5 min read". Automatically calculated when left blank.',
+    )
+    is_featured = models.BooleanField(default=False, help_text='Feature this article at the top of the Journal page.')
+    is_published = models.BooleanField(default=True)
+    published_at = models.DateTimeField(default=timezone.now)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'blog_posts'
+        ordering = ['-published_at', '-created_at']
+        verbose_name = 'Blog post'
+        verbose_name_plural = 'Blog posts'
+
+    def __str__(self):
+        return self.title
+
+    def save(self, *args, **kwargs):
+        if self.title:
+            self.title = self.title.strip()
+        if not self.slug and self.title:
+            base = slugify(self.title) or 'article'
+            slug = base
+            counter = 1
+            while BlogPost.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+                slug = f'{base}-{counter}'
+                counter += 1
+            self.slug = slug
+        super().save(*args, **kwargs)
+
+    @property
+    def reading_time(self):
+        if (self.read_time or '').strip():
+            return self.read_time.strip()
+        words = len((self.content or '').split())
+        minutes = max(1, round(words / 200)) if words else 1
+        return f'{minutes} min read'
 
 class Product(models.Model):
     GENDER_CHOICES = [('women', 'Women'), ('men', 'Men'), ('unisex', 'Unisex')]

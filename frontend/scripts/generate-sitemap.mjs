@@ -66,6 +66,9 @@ async function main() {
   const urls = []
   urls.push({ loc: `${SITE_URL}/`, lastmod: today, changefreq: 'daily', priority: '1.0' })
   urls.push({ loc: `${SITE_URL}/shop`, lastmod: today, changefreq: 'daily', priority: '0.9' })
+  urls.push({ loc: `${SITE_URL}/about`, lastmod: today, changefreq: 'monthly', priority: '0.6' })
+  urls.push({ loc: `${SITE_URL}/journey`, lastmod: today, changefreq: 'monthly', priority: '0.6' })
+  urls.push({ loc: `${SITE_URL}/blog`, lastmod: today, changefreq: 'weekly', priority: '0.7' })
 
   const seenCats = new Set()
   for (const parent of categories) {

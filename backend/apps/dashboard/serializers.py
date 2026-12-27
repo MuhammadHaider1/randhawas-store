@@ -7,7 +7,7 @@ from django.utils.text import slugify
 from rest_framework import serializers
 
 from apps.accounts.validators import FakeEmailError, validate_real_email
-from apps.products.models import Product, Category, ProductImage, Color
+from apps.products.models import Product, Category, ProductImage, Color, BlogPost
 from apps.orders.models import Order
 from apps.orders.serializers import OrderItemSerializer
 
@@ -128,7 +128,7 @@ class CategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = Category
         fields = [
-            'id', 'name', 'slug', 'parent', 'parent_name', 'image',
+            'id', 'name', 'slug', 'parent', 'parent_name', 'image', 'banner_image',
             'is_active', 'attribute_definitions', 'created_at',
         ]
         read_only_fields = ['created_at']
@@ -502,3 +502,79 @@ class AdminOrderSerializer(serializers.ModelSerializer):
         model = Order
         fields = '__all__'
         read_only_fields = ['order_id', 'created_at']
+
+
+class AdminBlogPostSerializer(serializers.ModelSerializer):
+    slug = serializers.SlugField(required=False, allow_blank=True, max_length=220)
+    cover_image = serializers.ImageField(required=False, allow_null=True)
+    reading_time = serializers.SerializerMethodField()
+
+    class Meta:
+        model = BlogPost
+        fields = [
+            'id', 'title', 'slug', 'category', 'excerpt', 'content',
+            'cover_image', 'read_time', 'reading_time', 'is_featured',
+            'is_published', 'published_at', 'created_at', 'updated_at',
+        ]
+        read_only_fields = ['created_at', 'updated_at', 'reading_time']
+
+    def get_reading_time(self, obj):
+        return obj.reading_time
+
+    def validate_title(self, value):
+        title = str(value or '').strip()
+        if not title:
+            raise serializers.ValidationError('Title is required.')
+        return title
+
+    def validate_category(self, value):
+        category = str(value or '').strip()
+        if not category:
+            raise serializers.ValidationError('Category is required.')
+        return category[:60]
+
+    def validate_content(self, value):
+        content = str(value or '').strip()
+        if not content:
+            raise serializers.ValidationError('Article content is required.')
+        return content
+
+    def validate_slug(self, value):
+        slug = str(value or '').strip()
+        if not slug:
+            return ''
+        qs = BlogPost.objects.filter(slug=slug)
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError('A blog post with this slug already exists.')
+        return slug
+
+    def _unique_slug(self, title, provided='', exclude_pk=None):
+        base = slugify(provided or title) or 'article'
+        slug = base
+        counter = 1
+        qs = BlogPost.objects.filter(slug=slug)
+        if exclude_pk:
+            qs = qs.exclude(pk=exclude_pk)
+        while qs.exists():
+            slug = f'{base}-{counter}'
+            counter += 1
+            qs = BlogPost.objects.filter(slug=slug)
+            if exclude_pk:
+                qs = qs.exclude(pk=exclude_pk)
+        return slug
+
+    def create(self, validated_data):
+        title = validated_data.get('title', '')
+        slug = validated_data.get('slug', '')
+        validated_data['slug'] = self._unique_slug(title, slug)
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        title = validated_data.get('title', instance.title)
+        slug = validated_data.get('slug', instance.slug)
+        if not slug:
+            slug = self._unique_slug(title, '', exclude_pk=instance.pk)
+        validated_data['slug'] = slug
+        return super().update(instance, validated_data)

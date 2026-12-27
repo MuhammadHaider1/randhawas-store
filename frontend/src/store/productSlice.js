@@ -28,6 +28,9 @@ export const fetchFeatured = createAsyncThunk('products/fetchFeatured', async ()
 export const fetchComingSoon = createAsyncThunk('products/fetchComingSoon', async () => {
   const { data } = await api.get('/products/coming-soon/'); return data
 })
+export const fetchSiteBanners = createAsyncThunk('products/fetchSiteBanners', async () => {
+  const { data } = await api.get('/products/banners/'); return data
+})
 
 const productSlice = createSlice({
   name: 'products',
@@ -36,6 +39,7 @@ const productSlice = createSlice({
     featured: [],
     comingSoon: [],
     categories: [],
+    siteBanners: {},
     current: null,
     currentLoading: false,
     total: 0,
@@ -83,6 +87,13 @@ const productSlice = createSlice({
       .addCase(fetchFeatured.fulfilled, (state, { payload }) => { state.featured = payload.results || payload })
       .addCase(fetchComingSoon.fulfilled, (state, { payload }) => { state.comingSoon = payload.results || payload })
       .addCase(fetchCategories.fulfilled, (state, { payload }) => { state.categories = payload.results || payload })
+      .addCase(fetchSiteBanners.fulfilled, (state, { payload }) => {
+        const list = payload.results || payload || []
+        state.siteBanners = list.reduce((map, banner) => {
+          if (banner?.page) map[banner.page] = banner
+          return map
+        }, {})
+      })
   },
 })
 

@@ -21,4 +21,6 @@ urlpatterns = [
     path('data/', views.DashboardDataView.as_view(), name='dashboard-data'),
     path('reviews/', views.ReviewListView.as_view(), name='dashboard-reviews'),
     path('reviews/<int:pk>/', views.ReviewDetailView.as_view(), name='dashboard-review-detail'),
+    path('blog/', views.BlogPostListView.as_view(), name='dashboard-blog'),
+    path('blog/<int:pk>/', views.BlogPostDetailView.as_view(), name='dashboard-blog-detail'),
 ]

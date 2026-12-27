@@ -15,12 +15,13 @@ from rest_framework.response import Response
 
 from apps.orders.models import Order
 from apps.orders.serializers import OrderListSerializer, OrderStatusSerializer
-from apps.products.models import Product, Category, ProductImage, Color, Review
+from apps.products.models import Product, Category, ProductImage, Color, Review, BlogPost
 from apps.products.serializers import ReviewSerializer
 from .permissions import IsDashboardAdmin
 from .serializers import (
     CustomerSerializer, AdminProductSerializer, AdminProductListSerializer,
     CategorySerializer, AdminOrderSerializer, ColorSerializer, ProductImageSerializer,
+    AdminBlogPostSerializer,
 )
 
 User = get_user_model()
@@ -546,3 +547,56 @@ class ReviewDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Review.objects.all()
     serializer_class = ReviewSerializer
     permission_classes = [IsDashboardAdmin]
+
+
+class BlogPostListView(generics.ListCreateAPIView):
+    queryset = BlogPost.objects.all().order_by('-published_at', '-created_at')
+    serializer_class = AdminBlogPostSerializer
+    permission_classes = [IsDashboardAdmin]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        params = self.request.query_params
+        q = (params.get('q') or params.get('search') or '').strip()
+        if q:
+            qs = qs.filter(
+                Q(title__icontains=q)
+                | Q(slug__icontains=q)
+                | Q(category__icontains=q)
+                | Q(excerpt__icontains=q)
+            )
+        published = params.get('is_published')
+        if published in ('true', '1'):
+            qs = qs.filter(is_published=True)
+        elif published in ('false', '0'):
+            qs = qs.filter(is_published=False)
+        return qs
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        post = serializer.save()
+        data = AdminBlogPostSerializer(post, context={'request': request}).data
+        return Response(data, status=status.HTTP_201_CREATED)
+
+
+class BlogPostDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = BlogPost.objects.all()
+    serializer_class = AdminBlogPostSerializer
+    permission_classes = [IsDashboardAdmin]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        if str(request.data.get('remove_cover_image', '')).lower() in ('true', '1', 'yes'):
+            if instance.cover_image:
+                instance.cover_image.delete(save=False)
+            instance.cover_image = None
+            instance.save(update_fields=['cover_image'])
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        post = serializer.save()
+        data = AdminBlogPostSerializer(post, context={'request': request}).data
+        return Response(data)

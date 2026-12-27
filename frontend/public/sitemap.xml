@@ -2,91 +2,93 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://randhawas-store.vercel.app/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://randhawas-store.vercel.app/shop</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://randhawas-store.vercel.app/about</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://randhawas-store.vercel.app/journey</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://randhawas-store.vercel.app/blog</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://randhawas-store.vercel.app/shop?category__parent=57</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://randhawas-store.vercel.app/shop?category=58</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://randhawas-store.vercel.app/shop?category__parent=17</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://randhawas-store.vercel.app/shop?category=19</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://randhawas-store.vercel.app/shop?category__parent=72</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://randhawas-store.vercel.app/shop?category__parent=64</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://randhawas-store.vercel.app/shop?category=68</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://randhawas-store.vercel.app/shop?category__parent=46</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://randhawas-store.vercel.app/shop?category=51</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://randhawas-store.vercel.app/shop?category__parent=52</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://randhawas-store.vercel.app/shop?category=71</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://randhawas-store.vercel.app/shop/customize-gift-hr-1</loc>
-    <lastmod>2026-12-24</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://randhawas-store.vercel.app/media/products/WhatsApp_Image_2026-12-24_at_5.06.49_PM.jpeg</image:loc>
-      <image:title>Customize Gift - HR _1</image:title>
-    </image:image>
   </url>
   <url>
     <loc>https://randhawas-store.vercel.app/shop/9-piece-georgette-hijab-box-in-flower-bouquet</loc>
@@ -146,16 +148,6 @@
     <image:image>
       <image:loc>https://randhawas-store.vercel.app/media/products/Gemini_Generated_Image_90eb7cc89e0fa17f_2.jpeg</image:loc>
       <image:title>Festive Multicolor Velvet Bangles Set</image:title>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://randhawas-store.vercel.app/shop/premium-velvet-mini-bangle-box-set-with-pearl-latkan-kundan-karas</loc>
-    <lastmod>2026-07-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <image:image>
-      <image:loc>https://randhawas-store.vercel.app/media/products/Gemini_Generated_Image_b869f1750209dee0_2.jpeg</image:loc>
-      <image:title>Premium Velvet Mini Bangle Box Set (With Pearl Latkan &amp; Kundan Karas)</image:title>
     </image:image>
   </url>
   <url>

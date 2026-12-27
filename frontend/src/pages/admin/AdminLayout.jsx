@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import {
   HiChartBar, HiCube, HiClipboardList, HiUsers, HiStar, HiLogout,
   HiMenu, HiX, HiOutlineExternalLink, HiOutlineSparkles, HiOutlineCog,
+  HiOutlineBookOpen,
 } from 'react-icons/hi'
 import { logout } from '../../store/authSlice'
 import { LogoMark } from '../../components/ui/Logo'
@@ -15,6 +16,7 @@ import Seo from '../../components/seo/Seo'
 const navItems = [
   { to: '/admin', label: 'Dashboard', icon: HiChartBar, end: true, description: 'Atelier overview' },
   { to: '/admin/products', label: 'Products', icon: HiCube, description: 'Catalogue & stock' },
+  { to: '/admin/blog', label: 'Blog', icon: HiOutlineBookOpen, description: 'Journal articles' },
   { to: '/admin/orders', label: 'Orders', icon: HiClipboardList, description: 'Payments & fulfilment' },
   { to: '/admin/customers', label: 'Customers', icon: HiUsers, description: 'Clientele' },
   { to: '/admin/reviews', label: 'Reviews', icon: HiStar, description: 'Moderation' },
@@ -24,6 +26,7 @@ const navItems = [
 const pageNames = {
   '/admin': 'Dashboard',
   '/admin/products': 'Products',
+  '/admin/blog': 'Blog',
   '/admin/orders': 'Orders',
   '/admin/customers': 'Customers',
   '/admin/reviews': 'Reviews',

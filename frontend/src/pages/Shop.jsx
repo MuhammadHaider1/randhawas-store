@@ -9,6 +9,7 @@ import {
 } from 'react-icons/hi'
 import { fetchProducts } from '../store/productSlice'
 import ProductCard from '../components/product/ProductCard'
+import PageBanner from '../components/layout/PageBanner'
 import Seo from '../components/seo/Seo'
 import { DEFAULT_OG_IMAGE, absoluteUrl, breadcrumbSchema, truncate, websiteRef } from '../utils/seo'
 
@@ -242,8 +243,9 @@ function FilterPanel({
 
 export default function Shop() {
   const dispatch = useDispatch()
-  const { items, loading, total, next, categories } = useSelector((s) => s.products)
+  const { items, loading, total, next, categories, siteBanners } = useSelector((s) => s.products)
   const catList = useMemo(() => (Array.isArray(categories) ? categories : []), [categories])
+  const shopBanner = siteBanners?.shop || null
 
   const [searchParams, setSearchParams] = useSearchParams()
   const [mobileFilters, setMobileFilters] = useState(false)
@@ -465,7 +467,17 @@ export default function Shop() {
         : 'Explore HR’s Hub collection of women’s heels, handbags, suits, bangles, hijabs, jewelry, makeup & accessories. Flat PKR 300 delivery across Pakistan.',
     158,
   )
-  const seoImage = activeCategoryObj?.random_product_image || activeCategoryObj?.image || DEFAULT_OG_IMAGE
+  const seoImage = (() => {
+    if (!activeCategoryObj) return shopBanner?.image || DEFAULT_OG_IMAGE
+    const bannerParentObj = activeChildObj
+      ? catList.find((p) => (p.children || []).some((c) => String(c.id) === activeChild))
+      : null
+    return (
+      activeCategoryObj.banner_image || activeCategoryObj.image ||
+      bannerParentObj?.banner_image || bannerParentObj?.image ||
+      shopBanner?.image || DEFAULT_OG_IMAGE
+    )
+  })()
   const seoRobots = isIndexable
     ? 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
     : 'noindex, follow'
@@ -506,6 +518,48 @@ export default function Shop() {
     searchParams, toggleFlag, clearAll,
   }
 
+  /* --------------------------- Header banner data --------------------------- */
+  const bannerParent = activeParentObj
+    || (activeChildObj ? catList.find((p) => (p.children || []).some((c) => String(c.id) === activeChild)) : null)
+  const categoryBannerImage = activeCategoryObj?.banner_image || activeCategoryObj?.image
+    || bannerParent?.banner_image || bannerParent?.image || ''
+  const genericBannerImage = catList.find((c) => c.image)?.image || DEFAULT_OG_IMAGE
+  const isAllProductsView = !activeCategoryName && !activeSearch && !isFeaturedView && !isComingSoonView
+  const bannerImage = activeCategoryName
+    ? categoryBannerImage
+    : (isAllProductsView && shopBanner?.image ? shopBanner.image : genericBannerImage)
+  const bannerTitle = isAllProductsView && shopBanner?.title ? shopBanner.title : heading
+  const bannerBreadcrumbs = [
+    { label: 'Home', to: '/' },
+    ...(activeCategoryName
+      ? [
+          { label: 'Shop', to: '/shop' },
+          ...(activeChildObj && bannerParent
+            ? [{ label: bannerParent.name, to: `/shop?category__parent=${bannerParent.id}` }]
+            : []),
+          { label: activeCategoryName },
+        ]
+      : [{ label: 'Shop' }]),
+  ]
+  const bannerEyebrow = activeCategoryName
+    ? 'Category collection'
+    : isFeaturedView
+      ? 'Handpicked for you'
+      : isComingSoonView
+        ? 'A sneak peek'
+        : 'Curated collection'
+  const bannerSubtitle = activeSearch
+    ? `Showing pieces matching “${activeSearch}”${activeCategoryName ? ` in ${activeCategoryName}` : ''} — refined for effortless style.`
+    : activeCategoryName
+      ? `Explore our handpicked ${activeCategoryName} edit — thoughtfully curated to elevate every look, with flat PKR 300 delivery nationwide.`
+      : isFeaturedView
+        ? 'The pieces our customers love most — a handpicked edit of statement styles and everyday favourites.'
+        : isComingSoonView
+          ? 'A first look at the newest arrivals on their way to HR’s Hub. Message us to be notified the moment they launch.'
+          : isAllProductsView && shopBanner?.subtitle
+            ? shopBanner.subtitle
+            : 'From statement heels to handcrafted bangles and everyday essentials — discover women’s fashion curated for the modern Pakistani woman.'
+
   return (
     <div>
       <Seo
@@ -516,45 +570,80 @@ export default function Shop() {
         robots={seoRobots}
         schemas={seoSchemas}
       />
-      {/* Page header band */}
-      <section className="relative overflow-hidden border-b border-line bg-alt">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-72 w-72 rounded-full bg-primary-300/25 blur-3xl dark:bg-primary-800/20" aria-hidden="true" />
-        <div className="pointer-events-none absolute right-10 top-0 hidden h-48 w-64 pattern-dots opacity-50 [mask-image:radial-gradient(circle_at_top_right,black,transparent_75%)] lg:block" aria-hidden="true" />
-        <div className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
-          <nav className="flex items-center gap-2 text-xs font-semibold text-ink-faint" aria-label="Breadcrumb">
-            <Link to="/" className="transition-colors hover:text-primary-600">Home</Link>
-            <span>/</span>
-            <span className="text-ink-soft">Shop</span>
-            {activeCategoryName && (<><span>/</span><span className="text-primary-600">{activeCategoryName}</span></>)}
-          </nav>
-          <div className="mt-4 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-            <div className="max-w-2xl">
-              <span className="section-eyebrow"><HiOutlineSparkles size={14} /> Curated collection</span>
-              <h1 className="mt-2.5 font-serif text-4xl font-semibold leading-tight text-ink sm:text-5xl">
-                {heading}
-              </h1>
-              <p className="mt-2 text-sm text-ink-soft sm:text-[15px]">
-                {loading && items.length === 0
-                  ? 'Loading our collection…'
-                  : `${total} ${total === 1 ? 'product' : 'products'} available · flat PKR 300 delivery nationwide`}
-              </p>
-            </div>
 
-            {/* Search within shop */}
-            <div className="relative w-full sm:w-72">
-              <HiOutlineSearch size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-faint" />
+      {/* Category-aware page banner */}
+      <PageBanner
+        eyebrow={bannerEyebrow}
+        title={bannerTitle}
+        subtitle={bannerSubtitle}
+        image={bannerImage}
+        imageAlt={activeCategoryName ? `${activeCategoryName} collection` : 'HR’s Hub collection'}
+        breadcrumbs={bannerBreadcrumbs}
+        aside={
+          <div className="w-full sm:w-72 lg:w-80">
+            <div className="relative">
+              <HiOutlineSearch size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white/55" />
               <input
                 type="search"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Search this collection…"
                 aria-label="Search products"
-                className="input !rounded-full !py-3 !pl-11 !pr-4"
+                className="w-full rounded-full border border-white/20 bg-white/[0.08] py-3 pl-11 pr-4 text-sm text-white placeholder:text-white/50 outline-none backdrop-blur-md transition focus:border-luxury-gold focus:ring-4 focus:ring-luxury-gold/15"
               />
             </div>
+            <div className="mt-3 flex items-center gap-3 rounded-2xl border border-white/15 bg-white/[0.07] px-4 py-3 backdrop-blur-md">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-luxury-gold/15 text-luxury-gold">
+                <HiOutlineSparkles size={18} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-white/50">In this collection</p>
+                <p className="text-xs font-semibold leading-snug text-white sm:text-sm">
+                  {loading && items.length === 0
+                    ? 'Finding pieces…'
+                    : `${total} ${total === 1 ? 'piece' : 'pieces'} · flat PKR 300 delivery`}
+                </p>
+              </div>
+            </div>
           </div>
-        </div>
-      </section>
+        }
+      >
+        {bannerParent?.children?.length > 0 && (
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Link
+              to={`/shop?category__parent=${bannerParent.id}`}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[11px] font-semibold backdrop-blur-sm transition-all ${
+                !activeChild
+                  ? 'border-luxury-gold bg-luxury-gold text-luxury-dark'
+                  : 'border-white/20 bg-white/[0.07] text-white/80 hover:border-luxury-gold/60 hover:text-white'
+              }`}
+            >
+              All {bannerParent.name}
+            </Link>
+            {bannerParent.children.map((child) => {
+              const isActive = activeChild === String(child.id)
+              return (
+                <Link
+                  key={child.id}
+                  to={`/shop?category=${child.id}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[11px] font-semibold backdrop-blur-sm transition-all ${
+                    isActive
+                      ? 'border-luxury-gold bg-luxury-gold text-luxury-dark'
+                      : 'border-white/20 bg-white/[0.07] text-white/80 hover:border-luxury-gold/60 hover:text-white'
+                  }`}
+                >
+                  {child.name}
+                  {(child.product_count || 0) > 0 && (
+                    <span className={`text-[10px] font-bold ${isActive ? 'text-luxury-dark/60' : 'text-white/45'}`}>
+                      {child.product_count}
+                    </span>
+                  )}
+                </Link>
+              )
+            })}
+          </div>
+        )}
+      </PageBanner>
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
         <div className="flex gap-8 lg:gap-10">

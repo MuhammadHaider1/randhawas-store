@@ -3,15 +3,30 @@ from rest_framework import generics, filters, permissions
 from rest_framework.parsers import MultiPartParser, FormParser
 from django.db.models import Q
 from django_filters.rest_framework import DjangoFilterBackend
-from .models import Category, Product, Review
+from .models import Category, Product, Review, SiteBanner, BlogPost
 from .serializers import (
     CategorySerializer, ProductListSerializer,
-    ProductDetailSerializer, ReviewSerializer
+    ProductDetailSerializer, ReviewSerializer, SiteBannerSerializer,
+    BlogPostSerializer,
 )
 
 class CategoryListView(generics.ListAPIView):
     queryset = Category.objects.filter(is_active=True, parent=None).order_by('name').prefetch_related('children')
     serializer_class = CategorySerializer
+
+class SiteBannerListView(generics.ListAPIView):
+    queryset = SiteBanner.objects.filter(is_active=True)
+    serializer_class = SiteBannerSerializer
+
+class BlogPostListView(generics.ListAPIView):
+    queryset = BlogPost.objects.filter(is_published=True).order_by('-published_at', '-created_at')
+    serializer_class = BlogPostSerializer
+    pagination_class = None
+
+class BlogPostDetailView(generics.RetrieveAPIView):
+    queryset = BlogPost.objects.filter(is_published=True)
+    serializer_class = BlogPostSerializer
+    lookup_field = 'slug'
 
 class ProductListView(generics.ListAPIView):
     queryset = Product.objects.filter(is_active=True).select_related('category').prefetch_related('images')

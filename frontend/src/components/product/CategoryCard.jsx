@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom'
 import { HiOutlineArrowRight, HiOutlineSparkles } from 'react-icons/hi'
 
 export default function CategoryCard({ category }) {
-  const img = category.random_product_image || category.image
+  // Use only the image the store owner assigned to the category itself.
+  const img = category.image
   const count = category.product_count || 0
 
   return (

@@ -17,12 +17,15 @@ const openChat = () => window.dispatchEvent(new CustomEvent('hrs:open-chat'))
 const links = [
   { to: '/', label: 'Home' },
   { to: '/shop', label: 'Shop' },
+  { to: '/about', label: 'About Us' },
+  { to: '/journey', label: 'Journey' },
+  { to: '/blog', label: 'Blog' },
 ]
 
 const isLinkActive = (link, pathname, search) => {
   if (link.to === '/') return pathname === '/'
   if (link.to === '/shop') return pathname === '/shop' || pathname.startsWith('/shop/') && !search.includes('is_featured=true')
-  return false
+  return pathname === link.to || pathname.startsWith(`${link.to}/`)
 }
 
 export default function Navbar({ onCartOpen, onSearchOpen }) {
@@ -111,8 +114,8 @@ export default function Navbar({ onCartOpen, onSearchOpen }) {
           </div>
 
           {/* Center: desktop navigation */}
-          <div className="hidden items-center gap-9 lg:flex">
-            {links.map((l) => (
+          <div className="hidden items-center gap-7 lg:flex xl:gap-9">
+            {links.slice(0, 2).map((l) => (
               <Link
                 key={l.to}
                 to={l.to}
@@ -206,6 +209,16 @@ export default function Navbar({ onCartOpen, onSearchOpen }) {
                 </AnimatePresence>
               </div>
             </div>
+
+            {links.slice(2).map((l) => (
+              <Link
+                key={l.to}
+                to={l.to}
+                className={`nav-link ${isLinkActive(l, location.pathname, location.search) ? 'is-active' : ''}`}
+              >
+                {l.label}
+              </Link>
+            ))}
           </div>
 
           {/* Right: actions */}

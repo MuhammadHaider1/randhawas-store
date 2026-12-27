@@ -62,7 +62,13 @@ export default function Home() {
   const heelIsComing = !!heroHeel?.is_coming_soon
 
   const sortedCategories = [...catList].sort((a, b) => (b.product_count || 0) - (a.product_count || 0))
-  const topCategories = sortedCategories.slice(0, 8)
+  // "Shop by Category" showcases the images assigned to categories themselves.
+  // Categories with a custom image come first; if none have been uploaded yet,
+  // we still render the highest-count categories with the branded placeholder.
+  const categoriesWithImages = sortedCategories.filter((c) => c.image)
+  const topCategories = (
+    categoriesWithImages.length > 0 ? categoriesWithImages : sortedCategories
+  ).slice(0, 8)
   const banglesCategory = catList.find((c) => /bangle/i.test(c.name))
   const banglesLink = banglesCategory ? `/shop?category__parent=${banglesCategory.id}` : '/shop?search=bangle'
   const banglesFrom = featuredList

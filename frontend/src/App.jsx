@@ -1,12 +1,15 @@
 import { Routes, Route } from 'react-router-dom'
 import { useEffect, useRef } from 'react'
 import { useDispatch } from 'react-redux'
-import { fetchCategories, fetchFeatured, fetchComingSoon } from './store/productSlice'
+import { fetchCategories, fetchFeatured, fetchComingSoon, fetchSiteBanners } from './store/productSlice'
 import { fetchMe } from './store/authSlice'
 import { ThemeProvider } from './context/ThemeContext'
 import Layout from './components/layout/Layout'
 import Home from './pages/Home'
 import Shop from './pages/Shop'
+import About from './pages/About'
+import Journey from './pages/Journey'
+import Blog from './pages/Blog'
 import ProductDetail from './pages/ProductDetail'
 import Cart from './pages/Cart'
 import Checkout from './pages/Checkout'
@@ -22,6 +25,7 @@ import AdminProducts from './pages/admin/AdminProducts'
 import AdminOrders from './pages/admin/AdminOrders'
 import AdminCustomers from './pages/admin/AdminCustomers'
 import AdminReviews from './pages/admin/AdminReviews'
+import AdminBlogs from './pages/admin/AdminBlogs'
 import AdminSettings from './pages/admin/AdminSettings'
 import ScrollToTop from './components/ui/ScrollToTop'
 import ErrorBoundary from './components/ui/ErrorBoundary'
@@ -37,6 +41,7 @@ export default function App() {
     dispatch(fetchCategories())
     dispatch(fetchFeatured())
     dispatch(fetchComingSoon())
+    dispatch(fetchSiteBanners())
     dispatch(fetchMe())
   }, [dispatch])
 
@@ -48,6 +53,9 @@ export default function App() {
           <Route element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="shop" element={<Shop />} />
+            <Route path="about" element={<About />} />
+            <Route path="journey" element={<Journey />} />
+            <Route path="blog" element={<Blog />} />
             <Route path="shop/:slug" element={<ProductDetail />} />
             <Route path="cart" element={<Cart />} />
             <Route path="checkout" element={<Checkout />} />
@@ -65,6 +73,7 @@ export default function App() {
             <Route path="orders" element={<AdminOrders />} />
             <Route path="customers" element={<AdminCustomers />} />
             <Route path="reviews" element={<AdminReviews />} />
+            <Route path="blog" element={<AdminBlogs />} />
             <Route path="settings" element={<AdminSettings />} />
           </Route>
         </Routes>
